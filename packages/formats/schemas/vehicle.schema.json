@@ -1,0 +1,465 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.vehicle"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "GLB/GLTF model of the vehicle."
+    },
+    "scale": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "mass": {
+      "default": 1200,
+      "description": "Kilograms.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "centerOfMass": {
+      "default": [
+        0,
+        0.4,
+        0
+      ],
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "wheels": {
+      "minItems": 4,
+      "maxItems": 4,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "string",
+            "enum": [
+              "front-left",
+              "front-right",
+              "rear-left",
+              "rear-right"
+            ]
+          },
+          "node": {
+            "description": "Mesh name of this wheel inside the model.",
+            "type": "string"
+          },
+          "offset": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Wheel center relative to the vehicle origin."
+          },
+          "radius": {
+            "default": 0.35,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "width": {
+            "default": 0.25,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "steering": {
+            "type": "boolean",
+            "description": "Turns with the steering wheel."
+          },
+          "drive": {
+            "type": "boolean",
+            "description": "Receives engine power."
+          },
+          "brake": {
+            "default": true,
+            "type": "boolean"
+          },
+          "handbrake": {
+            "default": false,
+            "type": "boolean"
+          },
+          "suspension": {
+            "default": {
+              "restLength": 0.3,
+              "travel": 0.2,
+              "stiffness": 30,
+              "damping": 4.5
+            },
+            "type": "object",
+            "properties": {
+              "restLength": {
+                "default": 0.3,
+                "description": "Meters.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "travel": {
+                "default": 0.2,
+                "description": "Maximum compression, meters.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "stiffness": {
+                "default": 30,
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "damping": {
+                "default": 4.5,
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "position",
+          "offset",
+          "steering",
+          "drive"
+        ],
+        "additionalProperties": false
+      },
+      "description": "Exactly 4 wheels for now (front-left, front-right, rear-left, rear-right)."
+    },
+    "engine": {
+      "default": {
+        "maxSpeed": 50,
+        "reverseSpeed": 10,
+        "acceleration": 8,
+        "brakeForce": 20,
+        "steeringAngle": 35
+      },
+      "type": "object",
+      "properties": {
+        "maxSpeed": {
+          "default": 50,
+          "description": "m/s.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reverseSpeed": {
+          "default": 10,
+          "description": "m/s.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "acceleration": {
+          "default": 8,
+          "description": "m/s².",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "brakeForce": {
+          "default": 20,
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "steeringAngle": {
+          "default": 35,
+          "description": "Degrees.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 80
+        }
+      },
+      "additionalProperties": false
+    },
+    "enterable": {
+      "default": false,
+      "description": "Whether characters can get in.",
+      "type": "boolean"
+    },
+    "seats": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "driver": {
+            "default": false,
+            "type": "boolean"
+          },
+          "position": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "default": [
+              0,
+              0,
+              0
+            ],
+            "description": "Euler rotation in degrees.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "exitPosition": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3,
+            "description": "Where the character stands after leaving the seat."
+          },
+          "pose": {
+            "default": "drive",
+            "description": "Character animation slot while seated.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "exitPosition"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "doors": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "node": {
+            "description": "Mesh name of the door inside the model.",
+            "type": "string"
+          },
+          "hingePosition": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "hingeAxis": {
+            "default": [
+              0,
+              1,
+              0
+            ],
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "openAngle": {
+            "default": 70,
+            "description": "Degrees.",
+            "type": "number"
+          },
+          "openTime": {
+            "default": 0.4,
+            "description": "Seconds.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "seat": {
+            "description": "Seat reached through this door.",
+            "type": "string"
+          },
+          "enterAnimation": {
+            "default": "enter-vehicle",
+            "type": "string"
+          },
+          "exitAnimation": {
+            "default": "exit-vehicle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "hingePosition"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "camera": {
+      "default": {
+        "offset": [
+          0,
+          3,
+          7
+        ],
+        "lookAtOffset": [
+          0,
+          1,
+          0
+        ],
+        "fov": 65
+      },
+      "type": "object",
+      "properties": {
+        "offset": {
+          "default": [
+            0,
+            3,
+            7
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "lookAtOffset": {
+          "default": [
+            0,
+            1,
+            0
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fov": {
+          "default": 65,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name",
+    "model",
+    "wheels"
+  ],
+  "additionalProperties": false,
+  "title": "Nox vehicle",
+  "description": "A 4-wheel vehicle with suspension, seats and doors."
+}

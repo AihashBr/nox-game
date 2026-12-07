@@ -1,0 +1,21 @@
+{
+  "name": "@nox/game-car-demo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Example game: drive a car and drop crates.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite --configLoader runner",
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && vite build --configLoader runner",
+    "preview": "vite preview --configLoader runner"
+  },
+  "dependencies": {
+    "@nox/framework": "*",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@nox/scene-editor": "*"
+  }
+}

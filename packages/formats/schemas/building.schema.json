@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.building"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "gridSize": {
+      "default": 0.25,
+      "description": "Editor snapping, meters.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "materials": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "default": "#ffffff",
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+            "description": "Hex color, e.g. \"#ff8800\"."
+          },
+          "map": {
+            "description": "Color (albedo) texture.",
+            "type": "string",
+            "minLength": 1
+          },
+          "normalMap": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to a file, relative to the file that references it."
+          },
+          "roughnessMap": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to a file, relative to the file that references it."
+          },
+          "aoMap": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to a file, relative to the file that references it."
+          },
+          "roughness": {
+            "default": 0.8,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "metalness": {
+            "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "repeat": {
+            "default": [
+              1,
+              1
+            ],
+            "description": "Texture repeats per meter.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "floors": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "elevation": {
+            "default": 0,
+            "type": "number"
+          },
+          "height": {
+            "default": 2.8,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "walls": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "start": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Floor plan point [x, z], meters."
+                },
+                "end": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "thickness": {
+                  "default": 0.2,
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "description": "Defaults to the floor height.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "inside": {
+                  "description": "Material id of the inner face.",
+                  "type": "string"
+                },
+                "outside": {
+                  "description": "Material id of the outer face.",
+                  "type": "string"
+                },
+                "openings": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "door",
+                          "window",
+                          "opening"
+                        ]
+                      },
+                      "offset": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Distance from the wall start to the opening center, meters."
+                      },
+                      "width": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "height": {
+                        "type": "number",
+                        "exclusiveMinimum": 0
+                      },
+                      "sill": {
+                        "default": 0,
+                        "description": "Height of the bottom edge (windows).",
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "model": {
+                        "description": "Door/window model placed in the opening.",
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "openable": {
+                        "default": true,
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "offset",
+                      "width",
+                      "height"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "floorMaterial": {
+            "type": "string"
+          },
+          "ceilingMaterial": {
+            "type": "string"
+          },
+          "ceiling": {
+            "default": true,
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "roof": {
+      "default": {
+        "type": "flat",
+        "pitch": 30,
+        "overhang": 0.3
+      },
+      "type": "object",
+      "properties": {
+        "type": {
+          "default": "flat",
+          "type": "string",
+          "enum": [
+            "flat",
+            "gable",
+            "hip",
+            "none"
+          ]
+        },
+        "pitch": {
+          "default": 30,
+          "description": "Degrees.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 80
+        },
+        "overhang": {
+          "default": 0.3,
+          "type": "number",
+          "minimum": 0
+        },
+        "material": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name",
+    "floors"
+  ],
+  "additionalProperties": false,
+  "title": "Nox building",
+  "description": "A building made of floors, walls, doors and windows."
+}

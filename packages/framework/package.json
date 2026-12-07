@@ -1,0 +1,19 @@
+{
+  "name": "@nox/framework",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript framework for 3D browser games built on three.js.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./internal": "./src/internal.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/formats": "*",
+    "three": "^0.187.0"
+  }
+}

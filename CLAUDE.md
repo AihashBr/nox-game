@@ -1,106 +1,80 @@
 # CLAUDE.md — nox-game project context
 
-This file gives context to AI assistants (Claude Code and similar) working in this repository.
-Keep it up to date whenever an architecture decision changes.
+Context for AI assistants (Claude Code and similar) working in this repository.
+Keep it up to date whenever an architecture decision changes. Folder-specific context lives in
+`packages/framework/CLAUDE.md` and `engine/CLAUDE.md`.
 
 ## Language
 
 **Everything in the repository must be in English**: code, identifiers, comments, documentation,
-folder and file names, `game.json` fields, and commit messages.
+folder and file names, JSON fields, and commit messages. (The project owner may talk to you in
+Portuguese; answer in their language, but write English into the repository.)
 
 ## Overview
 
-`nox-game` is an **open-source game repository** organized as a **monorepo**:
-a single repository holding several independent projects, each in its own folder.
-
-The project has these parts:
-
-- **hub** — website/showcase that lists all games and lets players pick one and play.
-- **Framework** — our own game development framework; also the template every game is copied from.
-- **games** — the games themselves, one per folder.
-- **Libs** — third-party libraries (three.js, ammo.js).
-
-## Structure
+`nox-game` is an **open-source game repository**, an npm-workspaces **monorepo**:
 
 ```
-nox-game/
-├── CLAUDE.md     ← this file (AI context)
-├── README.md     ← project introduction for people
-├── Framework/    ← our game framework + game template (TypeScript, Vite, three.js)
-├── Libs/         ← third-party libraries; do not edit, see Libs/README.md
-│   ├── three/    ← three.js r187 (3D rendering)
-│   └── ammo/     ← ammo.js (physics, Bullet port)
-├── hub/          ← (planned) the website listing all games
-└── games/        ← (planned) one folder per game, each a copy of Framework/
-    ├── game-1/
-    └── ...
+packages/framework/   @nox/framework — TypeScript runtime on three.js (see its CLAUDE.md)
+packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, route
+packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games (used by the MCP server)
+engine/               visual tools; scene-editor/ works, others designed (see engine/CLAUDE.md)
+templates/game/       template copied by `nox new game`
+games/<name>/         one game per folder (games/car-demo is the example)
+ai/mcp/               MCP server "nox" (registered in .mcp.json) + GUIDE.md for AI assistants
+hub/                  (planned) website listing all games
 ```
 
-### How the parts relate
-
 ```
-Framework ──copied into──► games/* ──listed in──► hub
+@nox/formats ──► @nox/framework ──► games/*  ──listed in──► hub (planned)
+      │                 │
+      ├──► engine/scene-editor (Vite plugin in each game)
+      └──► @nox/cli ──► ai/mcp
 ```
 
-## Framework
+Packages export their TypeScript sources directly (no build step for libraries). Games use
+Vite with `--configLoader runner` (needed so `vite.config.ts` can import the editor plugin's
+TypeScript). Node-side tools run TypeScript through `tsx`.
 
-A simple TypeScript framework on top of three.js. A game is a copy of `Framework/`; the game
-code lives in `src/game/` as objects (`<name>.object.ts` / `.behavior.ts` / `.ui.ts`), components
-(`<name>.component.ts`) and scenes (`scenes/<name>/index.json`), found by naming convention.
-The framework calls `start`, `update(dt)` and `end`.
+## Working here
 
-**Details live in [`Framework/CLAUDE.md`](Framework/CLAUDE.md)**; keep framework-specific
-decisions there, not here.
+- Read `ai/mcp/GUIDE.md` for the framework API and workflow; the `nox` MCP tools
+  (`describe_game`, `write_scene`, `check_game`, `create_*`) are faster than reading every file.
+- Before committing: `npm run check` (all packages type check, ESLint, Vitest) and
+  `npm run nox -- check` (scenes vs code). Verify visual changes in a browser.
+- When a file format changes: update tests, run `npm run schemas`, commit the schemas.
 
 ## Decision status
 
 ### Decided
 
-- Monorepo with independent folders per project.
-- `hub` is a website that gathers all games.
-- We build **our own framework** (in `Framework/`), simple, class + lifecycle methods.
-- A game is created by copying the whole `Framework/` folder (framework + template).
-- The project is **3D**: three.js for rendering; ammo.js planned for physics.
-- Games get three.js from npm (with types) so each game folder is self-contained. `Libs/` holds
-  downloaded copies of three.js and ammo.js; whether to keep it is still open.
-- **TypeScript from day one, fully typed**, with `strict` mode on. No plain `.js` source files.
-- **Vite** as dev server and build tool (it also serves the ammo.js WebAssembly file over HTTP).
+- Monorepo (npm workspaces); framework as a shared package, games depend on it.
+- Own framework (simple: classes + lifecycle methods), TypeScript strict from day one, Vite.
+- 3D with three.js (from npm, with types). `Libs/` was removed.
+- Object = folder with `<name>.object.ts` (+ optional `.behavior.ts`, `.ui.ts`); Unity-like
+  components; JSON scenes with **folders** (no scene hierarchy in the editor).
+- Editors save JSON files in `@nox/formats` formats; runtime reads them via generic components.
+  People do visual/hands-on work in editors; AI writes code (and uses the MCP server).
+- Editors are web apps; Nox Studio (Electron) will host them; executables come from CI releases,
+  not git.
+- License: MIT for code, CC BY 4.0 for art and sound (`LICENSE`, `LICENSE-ASSETS.md`).
 - Everything in English.
 
-### Proposed (to be confirmed with the project owner)
-
-Do not treat these as final; confirm before implementing anything that depends on them.
+### Proposed (confirm with the project owner before relying on them)
 
 | Topic | Proposal |
 |---|---|
-| Game discovery | A `game.json` file in each game folder, read by the hub |
-| Initial hub scope | Simple showcase: cover, name, description, "Play" button |
-| Hosting | GitHub Pages |
-| License | MIT for code; CC-BY for art and sound |
+| Physics | Rapier (character + vehicle controllers built in); ammo.js was the first idea |
+| Game discovery for the hub | A `game.json` (name, description, cover, tags, author) per game |
+| Hub | Static showcase, built and deployed to GitHub Pages by CI |
+| Framework name | "Nox" is a placeholder |
 
-Proposed `game.json` example:
+## Conventions
 
-```json
-{
-  "name": "Nox",
-  "description": "Explore the darkness with your light.",
-  "cover": "cover.png",
-  "tags": ["action", "exploration"],
-  "author": "Someone"
-}
-```
-
-## Conventions (for contributors, including AI)
-
-- `Framework/` replaces the previously planned `engine/` folder.
-- Each folder (`hub/`, `Framework/`, each game in `games/`) should have its own `README.md`
-  explaining what it is and how to run it.
-- A game must not depend on another game's files; shared code goes into `Framework/`.
-- Do not modify files in `Libs/`; to update a library, replace it with a new release and update
-  `Libs/README.md`.
-- The ammo.js WebAssembly build must be served over HTTP (a local server), not opened via `file://`.
-- When making or changing an architecture decision, update the "Decision status" section above.
-- TypeScript rules: `strict: true`; no `any` (use `unknown` and narrow); no `@ts-ignore`;
-  explicit types on public APIs. Vite only strips types, it does not check them, so the
-  build must type check before `vite build` (`npm run build` does this).
+- TypeScript: `strict`, `noImplicitOverride`, `verbatimModuleSyntax`; no `any`, no `@ts-ignore`,
+  no `!`; explicit types on public APIs. Unused params prefixed with `_`.
+- Names of games, objects, components, scenes: kebab-case (`fire-truck`); classes PascalCase.
+- Each package/tool/game has a `README.md`.
+- A game must not depend on another game's files; shared code goes into `packages/framework`.
 - Games must be original: do not recreate existing games (name, characters, art, levels).
+- Third-party assets need a redistributable license and an entry in a `CREDITS.md`.

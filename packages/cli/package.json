@@ -1,0 +1,21 @@
+{
+  "name": "@nox/cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Project tools: create games, objects, components and scenes; describe and check games.",
+  "license": "MIT",
+  "bin": {
+    "nox": "./bin/nox.mjs"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/formats": "*",
+    "tsx": "^4.23.15"
+  }
+}

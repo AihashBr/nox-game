@@ -1,0 +1,236 @@
+import {
+  Color,
+  GridHelper,
+  HemisphereLight,
+  MathUtils,
+  Object3D,
+  PerspectiveCamera,
+  Plane,
+  Raycaster,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import type { SceneObject, Vec3 } from '@nox/formats';
+import type { GameObject, Registry } from '@nox/framework';
+import { World } from '@nox/framework/internal';
+import { round } from './dom';
+import type { EditorStore } from './store';
+
+export type GizmoMode = 'translate' | 'rotate' | 'scale';
+
+const SNAP = { translate: 0.25, rotate: MathUtils.degToRad(15), scale: 0.1 } as const;
+
+/** The 3D view: renders the real game objects, picks them and moves them with a gizmo. */
+export class Viewport {
+  readonly element: HTMLDivElement;
+  readonly camera = new PerspectiveCamera(60, 1, 0.1, 2000);
+
+  private readonly renderer = new WebGLRenderer({ antialias: true });
+  private readonly world: World;
+  private readonly orbit: OrbitControls;
+  private readonly gizmo: TransformControls;
+  private readonly helpers = new Object3D();
+  private readonly instances = new Map<SceneObject, GameObject>();
+  private readonly raycaster = new Raycaster();
+  private readonly pointerDown = new Vector2();
+  private snapping = false;
+  private dragging = false;
+
+  constructor(
+    private readonly store: EditorStore,
+    registry: Registry,
+  ) {
+    this.world = new World(registry, null);
+    this.element = document.createElement('div');
+    this.element.className = 'viewport';
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.element.append(this.renderer.domElement);
+
+    // Editor-only helpers, kept out of the saved scene.
+    this.helpers.name = '__editor__';
+    const grid = new GridHelper(200, 200, 0x555555, 0x333333);
+    grid.position.y = 0.005; // just above y = 0 to avoid flickering with floors
+    this.helpers.add(grid);
+    this.helpers.add(new HemisphereLight(0xffffff, 0x444444, 0.4));
+
+    this.orbit = new OrbitControls(this.camera, this.renderer.domElement);
+    this.orbit.enableDamping = true;
+
+    this.gizmo = new TransformControls(this.camera, this.renderer.domElement);
+    this.gizmo.addEventListener('dragging-changed', (event) => this.onDragChanged(event.value === true));
+    this.gizmo.addEventListener('objectChange', () => this.onGizmoMoved());
+    this.helpers.add(this.gizmo.getHelper());
+
+    this.renderer.domElement.addEventListener('pointerdown', (event) => this.pointerDown.set(event.clientX, event.clientY));
+    this.renderer.domElement.addEventListener('pointerup', (event) => this.onPointerUp(event));
+
+    new ResizeObserver(() => this.resize()).observe(this.element);
+    this.renderer.setAnimationLoop(() => {
+      this.orbit.update();
+      this.renderer.render(this.world.scene, this.camera);
+    });
+
+    store.subscribe((change) => {
+      if (change.kind === 'scene') this.rebuildAll();
+      else if (change.kind === 'object') this.rebuild(change.object);
+      else if (change.kind === 'selection') this.attachGizmo();
+    });
+  }
+
+  /** Shows the scene from its saved camera. */
+  resetCamera(): void {
+    const { camera } = this.store.scene;
+    this.camera.position.fromArray(camera.position);
+    this.camera.fov = camera.fov;
+    this.orbit.target.fromArray(camera.lookAt);
+    this.camera.updateProjectionMatrix();
+  }
+
+  /** The current view, to use as the scene camera. */
+  currentView(): { position: Vec3; lookAt: Vec3 } {
+    const position = this.camera.position;
+    const target = this.orbit.target;
+    return {
+      position: [round(position.x), round(position.y), round(position.z)],
+      lookAt: [round(target.x), round(target.y), round(target.z)],
+    };
+  }
+
+  setMode(mode: GizmoMode): void {
+    this.gizmo.setMode(mode);
+  }
+
+  get mode(): GizmoMode {
+    return this.gizmo.mode;
+  }
+
+  toggleSnapping(): boolean {
+    this.snapping = !this.snapping;
+    this.gizmo.setTranslationSnap(this.snapping ? SNAP.translate : null);
+    this.gizmo.setRotationSnap(this.snapping ? SNAP.rotate : null);
+    this.gizmo.setScaleSnap(this.snapping ? SNAP.scale : null);
+    return this.snapping;
+  }
+
+  /** Point on the ground (y = 0) at the center of the view, where new objects are placed. */
+  groundPointAtCenter(): Vec3 {
+    this.raycaster.setFromCamera(new Vector2(0, 0), this.camera);
+    const point = new Vector3();
+    const hit = this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), point);
+    if (hit === null) point.copy(this.orbit.target);
+    return [round(point.x), 0, round(point.z)];
+  }
+
+  /** Moves the camera to look at the selected object. */
+  focusSelection(): void {
+    const node = this.selectedNode();
+    if (node === null) return;
+    const target = node.getWorldPosition(new Vector3());
+    const offset = this.camera.position.clone().sub(this.orbit.target);
+    this.orbit.target.copy(target);
+    this.camera.position.copy(target).add(offset.setLength(Math.min(offset.length(), 12)));
+  }
+
+  private rebuildAll(): void {
+    for (const instance of this.instances.values()) this.world.destroyNow(instance);
+    this.instances.clear();
+    this.world.scene.remove(this.helpers);
+    this.world.clear();
+    this.world.scene.add(this.helpers);
+    this.world.scene.background = new Color(this.store.scene.background);
+    const errors: string[] = [];
+    for (const object of this.store.scene.objects) {
+      const error = this.create(object);
+      if (error !== null) errors.push(error);
+    }
+    if (errors.length > 0) this.store.setStatus(errors.join(' | '));
+    this.attachGizmo();
+  }
+
+  private rebuild(object: SceneObject): void {
+    const previous = this.instances.get(object);
+    if (previous !== undefined) this.world.destroyNow(previous);
+    this.instances.delete(object);
+    const error = this.create(object);
+    this.store.setStatus(error ?? '');
+    this.attachGizmo();
+  }
+
+  /** Renders one scene entry. Returns an error message instead of throwing. */
+  private create(object: SceneObject): string | null {
+    try {
+      this.instances.set(object, this.world.create(this.world.blueprintOf(object)));
+      return null;
+    } catch (error: unknown) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  }
+
+  private selectedNode(): Object3D | null {
+    const { selected } = this.store;
+    if (selected === null) return null;
+    return this.instances.get(selected)?.node ?? null;
+  }
+
+  private attachGizmo(): void {
+    const node = this.selectedNode();
+    if (node === null) this.gizmo.detach();
+    else this.gizmo.attach(node);
+  }
+
+  private onDragChanged(dragging: boolean): void {
+    this.orbit.enabled = !dragging;
+    this.dragging = dragging;
+    if (dragging) this.store.checkpoint();
+  }
+
+  private onGizmoMoved(): void {
+    const { selected } = this.store;
+    const node = this.selectedNode();
+    if (selected === null || node === null) return;
+    selected.position = [round(node.position.x), round(node.position.y), round(node.position.z)];
+    selected.rotation = [
+      round(MathUtils.radToDeg(node.rotation.x)),
+      round(MathUtils.radToDeg(node.rotation.y)),
+      round(MathUtils.radToDeg(node.rotation.z)),
+    ];
+    selected.scale = [round(node.scale.x), round(node.scale.y), round(node.scale.z)];
+    this.store.emit({ kind: 'transform', object: selected });
+  }
+
+  private onPointerUp(event: PointerEvent): void {
+    // A click, not the end of a camera drag or gizmo drag.
+    if (this.dragging || this.pointerDown.distanceTo(new Vector2(event.clientX, event.clientY)) > 4) return;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const pointer = new Vector2(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    this.raycaster.setFromCamera(pointer, this.camera);
+
+    const roots = new Map<Object3D, SceneObject>();
+    for (const [object, instance] of this.instances) roots.set(instance.node, object);
+    const hits = this.raycaster.intersectObjects([...roots.keys()], true);
+
+    for (const hit of hits) {
+      let node: Object3D | null = hit.object;
+      while (node !== null && !roots.has(node)) node = node.parent;
+      if (node === null) continue;
+      this.store.select(roots.get(node) ?? null);
+      return;
+    }
+    this.store.select(null);
+  }
+
+  private resize(): void {
+    const width = Math.max(1, this.element.clientWidth);
+    const height = Math.max(1, this.element.clientHeight);
+    this.renderer.setSize(width, height);
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@nox/scene-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scene editor for Nox games: place objects and components, organize them in folders, save scenes.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/plugin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/formats": "*",
+    "@nox/framework": "*",
+    "three": "^0.187.0"
+  }
+}

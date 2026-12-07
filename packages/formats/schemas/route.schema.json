@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.route"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "default": "loop",
+      "description": "What happens at the last point.",
+      "type": "string",
+      "enum": [
+        "loop",
+        "ping-pong",
+        "once"
+      ]
+    },
+    "points": {
+      "minItems": 2,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "stop": {
+            "default": false,
+            "description": "Whether the NPC stops at this point.",
+            "type": "boolean"
+          },
+          "wait": {
+            "default": 0,
+            "description": "Seconds to wait when stopping.",
+            "type": "number",
+            "minimum": 0
+          },
+          "action": {
+            "description": "Animation slot or custom action to play while stopped, e.g. \"idle\", \"look-around\".",
+            "type": "string"
+          },
+          "lookAt": {
+            "description": "Point to face while stopped.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "speed": {
+            "description": "Speed from this point to the next (overrides).",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "position"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name",
+    "points"
+  ],
+  "additionalProperties": false,
+  "title": "Nox route",
+  "description": "A path made of points, followed by NPCs."
+}

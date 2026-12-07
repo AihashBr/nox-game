@@ -1,0 +1,784 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.character"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "default": "npc",
+      "type": "string",
+      "enum": [
+        "player",
+        "npc"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Rigged GLB/GLTF model."
+    },
+    "scale": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "height": {
+      "default": 1.8,
+      "description": "Collision capsule height, meters.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "radius": {
+      "default": 0.35,
+      "description": "Collision capsule radius, meters.",
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "animations": {
+      "default": {},
+      "description": "Preset animation slots.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "idle",
+          "walk-forward",
+          "walk-backward",
+          "walk-left",
+          "walk-right",
+          "run-forward",
+          "run-backward",
+          "run-left",
+          "run-right",
+          "crouch-idle",
+          "crouch-forward",
+          "crouch-backward",
+          "crouch-left",
+          "crouch-right",
+          "jump",
+          "fall",
+          "land",
+          "aim",
+          "shoot",
+          "reload",
+          "melee",
+          "hit",
+          "death",
+          "enter-vehicle",
+          "exit-vehicle",
+          "drive"
+        ]
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "GLB/GLTF/FBX file containing the clip."
+          },
+          "clip": {
+            "description": "Clip name inside the file. Defaults to the first one.",
+            "type": "string"
+          },
+          "speed": {
+            "default": 1,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "loop": {
+            "default": true,
+            "type": "boolean"
+          },
+          "rootMotion": {
+            "default": false,
+            "description": "Whether the clip moves the character.",
+            "type": "boolean"
+          },
+          "boneTracks": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "default": "additive",
+                  "description": "additive: added on top of the clip; replace: overrides the clip.",
+                  "type": "string",
+                  "enum": [
+                    "additive",
+                    "replace"
+                  ]
+                },
+                "keyframes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Seconds from the start of the animation."
+                      },
+                      "position": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "rotation": {
+                        "description": "Euler rotation in degrees.",
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "scale": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "bone",
+                "keyframes"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "customAnimations": {
+      "default": {},
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "GLB/GLTF/FBX file containing the clip."
+          },
+          "clip": {
+            "description": "Clip name inside the file. Defaults to the first one.",
+            "type": "string"
+          },
+          "speed": {
+            "default": 1,
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "loop": {
+            "default": true,
+            "type": "boolean"
+          },
+          "rootMotion": {
+            "default": false,
+            "description": "Whether the clip moves the character.",
+            "type": "boolean"
+          },
+          "boneTracks": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "bone": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "mode": {
+                  "default": "additive",
+                  "description": "additive: added on top of the clip; replace: overrides the clip.",
+                  "type": "string",
+                  "enum": [
+                    "additive",
+                    "replace"
+                  ]
+                },
+                "keyframes": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Seconds from the start of the animation."
+                      },
+                      "position": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "rotation": {
+                        "description": "Euler rotation in degrees.",
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "scale": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "bone",
+                "keyframes"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "attachments": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to a file, relative to the file that references it."
+          },
+          "bone": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Bone the item is attached to, e.g. \"RightHand\"."
+          },
+          "position": {
+            "default": [
+              0,
+              0,
+              0
+            ],
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "default": [
+              0,
+              0,
+              0
+            ],
+            "description": "Euler rotation in degrees.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "scale": {
+            "default": [
+              1,
+              1,
+              1
+            ],
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "visible": {
+            "default": true,
+            "type": "boolean"
+          },
+          "perAnimation": {
+            "default": {},
+            "description": "Per animation slot adjustments of this item.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "visible": {
+                  "type": "boolean"
+                },
+                "keyframes": {
+                  "default": [],
+                  "description": "Offsets from the base transform during this animation.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Seconds from the start of the animation."
+                      },
+                      "position": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "rotation": {
+                        "description": "Euler rotation in degrees.",
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "scale": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "model",
+          "bone"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "movement": {
+      "default": {
+        "walkSpeed": 2,
+        "runSpeed": 5,
+        "crouchSpeed": 1,
+        "turnSpeed": 540,
+        "jumpHeight": 1.2,
+        "acceleration": 20,
+        "canRun": true,
+        "canCrouch": true,
+        "canJump": true
+      },
+      "type": "object",
+      "properties": {
+        "walkSpeed": {
+          "default": 2,
+          "type": "number",
+          "minimum": 0
+        },
+        "runSpeed": {
+          "default": 5,
+          "type": "number",
+          "minimum": 0
+        },
+        "crouchSpeed": {
+          "default": 1,
+          "type": "number",
+          "minimum": 0
+        },
+        "turnSpeed": {
+          "default": 540,
+          "description": "Degrees per second.",
+          "type": "number",
+          "minimum": 0
+        },
+        "jumpHeight": {
+          "default": 1.2,
+          "type": "number",
+          "minimum": 0
+        },
+        "acceleration": {
+          "default": 20,
+          "type": "number",
+          "minimum": 0
+        },
+        "canRun": {
+          "default": true,
+          "type": "boolean"
+        },
+        "canCrouch": {
+          "default": true,
+          "type": "boolean"
+        },
+        "canJump": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "camera": {
+      "default": {
+        "mode": "third-person",
+        "offset": [
+          0,
+          2,
+          4
+        ],
+        "lookAtOffset": [
+          0,
+          1.5,
+          0
+        ],
+        "fov": 60,
+        "collision": true
+      },
+      "type": "object",
+      "properties": {
+        "mode": {
+          "default": "third-person",
+          "type": "string",
+          "enum": [
+            "third-person",
+            "first-person",
+            "top-down",
+            "none"
+          ]
+        },
+        "offset": {
+          "default": [
+            0,
+            2,
+            4
+          ],
+          "description": "Camera position relative to the character.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "lookAtOffset": {
+          "default": [
+            0,
+            1.5,
+            0
+          ],
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "fov": {
+          "default": 60,
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        },
+        "collision": {
+          "default": true,
+          "description": "Pull the camera in front of walls.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "npc": {
+      "description": "Required when role is \"npc\".",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "default": "idle",
+          "description": "Default behavior.",
+          "type": "string",
+          "enum": [
+            "idle",
+            "route",
+            "follow-target",
+            "wander"
+          ]
+        },
+        "route": {
+          "description": "Name of a route object in the scene (mode \"route\").",
+          "type": "string"
+        },
+        "target": {
+          "description": "Name of the object to follow (mode \"follow-target\"), e.g. \"Player\".",
+          "type": "string"
+        },
+        "followDistance": {
+          "default": 2,
+          "type": "number",
+          "minimum": 0
+        },
+        "wanderRadius": {
+          "default": 10,
+          "type": "number",
+          "minimum": 0
+        },
+        "detectionRadius": {
+          "default": 0,
+          "description": "0 = never notices the player.",
+          "type": "number",
+          "minimum": 0
+        },
+        "onDetect": {
+          "default": "ignore",
+          "description": "What to do when the player comes within detectionRadius.",
+          "type": "string",
+          "enum": [
+            "ignore",
+            "follow",
+            "flee",
+            "attack"
+          ]
+        },
+        "returnToRoute": {
+          "default": true,
+          "type": "boolean"
+        },
+        "hostile": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "properties": {
+      "default": {},
+      "description": "Game-specific values (health, team...).",
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "boolean"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name",
+    "model"
+  ],
+  "additionalProperties": false,
+  "title": "Nox character",
+  "description": "A playable character or NPC."
+}

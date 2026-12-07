@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "nox": {
+      "command": "node",
+      "args": ["ai/mcp/bin/nox-mcp.mjs"]
+    }
+  }
+}

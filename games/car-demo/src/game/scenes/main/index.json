@@ -1,0 +1,30 @@
+{
+  "background": "#87ceeb",
+  "camera": { "position": [0, 5, 10], "lookAt": [0, 0, 0], "fov": 60 },
+  "folders": ["Environment", "Gameplay", "Props"],
+  "objects": [
+    { "type": "sun", "name": "Sun", "folder": "Environment", "position": [10, 20, 10] },
+    { "type": "ground", "name": "Ground", "folder": "Environment", "properties": { "size": 80 } },
+    {
+      "type": "car",
+      "name": "Player",
+      "folder": "Gameplay",
+      "properties": { "color": "#d62828" },
+      "components": [{ "type": "speed", "properties": { "max": 14, "acceleration": 10 } }]
+    },
+    { "type": "follow-camera", "name": "Camera", "folder": "Gameplay", "properties": { "target": "Player" } },
+    { "type": "hud", "name": "HUD", "folder": "Gameplay" },
+    {
+      "type": "crate",
+      "name": "Tower",
+      "folder": "Props",
+      "position": [4, 0.5, -8],
+      "components": [{ "type": "spin", "properties": { "speed": 45 } }],
+      "children": [
+        { "type": "crate", "name": "Tower top", "position": [0, 0.8, 0], "properties": { "size": 0.6, "color": "#e9c46a" } }
+      ]
+    },
+    { "type": "crate", "name": "Crate", "folder": "Props", "position": [-5, 0.5, -12], "rotation": [0, 30, 0] },
+    { "type": "crate", "name": "Big crate", "folder": "Props", "position": [-8, 1, 4], "properties": { "size": 2, "color": "#6d597a" } }
+  ]
+}
