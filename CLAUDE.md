@@ -1,111 +1,143 @@
-# CLAUDE.md — Contexto do projeto nox-game
+# CLAUDE.md — nox-game project context
 
-Este arquivo dá contexto para assistentes de IA (Claude Code e similares) que trabalham neste repositório.
-Mantenha-o atualizado sempre que uma decisão de arquitetura mudar.
+This file gives context to AI assistants (Claude Code and similar) working in this repository.
+Keep it up to date whenever an architecture decision changes.
 
-## Visão geral
+## Language
 
-`nox-game` é um **repositório de jogos de código aberto** organizado como **monorepo**:
-um único repositório com vários projetos independentes, cada um em sua própria pasta.
+**Everything in the repository must be in English**: code, identifiers, comments, documentation,
+folder and file names, `game.json` fields, and commit messages.
 
-O projeto tem três partes:
+## Overview
 
-- **hub** — site/vitrine que lista todos os jogos e permite escolher e jogar.
-- **engine** — código compartilhado que os jogos podem usar.
-- **games** — os jogos em si, um por pasta.
+`nox-game` is an **open-source game repository** organized as a **monorepo**:
+a single repository holding several independent projects, each in its own folder.
 
-## Estrutura
+The project has these parts:
+
+- **hub** — website/showcase that lists all games and lets players pick one and play.
+- **Framework** — our own game development framework, shared by the games.
+- **games** — the games themselves, one per folder.
+- **Libs** — third-party libraries (three.js, ammo.js).
+
+## Structure
 
 ```
 nox-game/
-├── CLAUDE.md     ← este arquivo (contexto para IA)
-├── README.md     ← apresentação do projeto para pessoas
-├── hub/          ← o site: vitrine com todos os jogos, onde a pessoa escolhe e joga
-├── engine/       ← código compartilhado que os jogos usam
-└── games/
-    ├── jogo-1/
-    ├── jogo-2/
+├── CLAUDE.md     ← this file (AI context)
+├── README.md     ← project introduction for people
+├── Framework/    ← our game framework (currently only an empty index.html)
+├── Libs/         ← third-party libraries; do not edit, see Libs/README.md
+│   ├── three/    ← three.js r187 (3D rendering)
+│   └── ammo/     ← ammo.js (physics, Bullet port)
+├── hub/          ← (planned) the website listing all games
+└── games/        ← (planned) one folder per game
+    ├── game-1/
     └── ...
 ```
 
-### Como as partes se relacionam
+### How the parts relate
 
 ```
-engine  ──usada por──►  games/*  ──listados no──►  hub
+Libs (three.js, ammo.js) ──used by──► Framework ──used by──► games/* ──listed in──► hub
 ```
 
-- A **engine** fornece o básico reutilizável: loop do jogo, desenho na tela, entrada
-  (teclado/mouse/toque), sons, colisão, troca de cenas.
-- Cada **jogo** cuida só da parte específica dele: regras, fases, personagens, arte.
-- O **hub** descobre os jogos e monta a vitrine; adicionar um jogo não deve exigir mudar o hub.
+## Framework design
 
-## Status das decisões
+The framework is intentionally **simple**. It is inspired by the idea of components with
+lifecycle hooks, but it does **not** copy Angular's complexity: no templates, no `@if`/`@for`,
+no compiler.
 
-### Decidido
+- A game object is a plain **class** that may define lifecycle methods.
+- The framework (the "controller" / game loop) calls those methods at the right time.
+  This inversion of control is what makes it a framework rather than a library.
+- All lifecycle methods are optional; the framework skips the ones a class does not define.
 
-- Monorepo com a estrutura acima (`hub/`, `engine/`, `games/`).
-- Cada jogo fica em sua própria pasta dentro de `games/`.
-- O `hub` é um site que reúne todos os jogos.
-- **Framework próprio:** `engine/` será um framework de desenvolvimento de jogos criado por nós,
-  inspirado no Angular (componentes, ciclo de vida, injeção de dependência, inputs/outputs,
-  reatividade). Não usamos o Angular em si dentro dos jogos.
+Lifecycle methods (names agreed so far: `start`, `update`, `end`):
 
-## Framework (engine) — ideias de design
-
-Conceitos do Angular e como se traduzem para jogos:
-
-| Angular | No framework |
+| Method | When the framework calls it |
 |---|---|
-| Componentes (`@Component`) | Objetos de jogo: `Player`, `Inimigo`, `Moeda`, `HUD` |
-| Ciclo de vida (`ngOnInit`, `ngOnDestroy`) | `onInit`, `onUpdate(dt)` a cada quadro, `onDestroy` |
-| Injeção de dependência | Serviços (`Input`, `Audio`, `Assets`, `Save`) injetados nos componentes |
-| `@Input` / `@Output` | Propriedades configuráveis e eventos |
-| Templates | Descrição da árvore da cena |
-| Rotas | Cenas (menu → fase → game over) |
-| Signals | Estado reativo (vida, pontos, HUD) |
+| `start()` | Once, when the object enters the game |
+| `update(dt)` | Every frame; `dt` is the time since the last frame, in seconds |
+| `end()` | Once, when the object is removed from the game |
 
-Cuidados conhecidos:
+Loop sketch:
 
-- **Desempenho:** o jogo roda ~60 quadros/s; o framework tem loop próprio e reatividade leve
-  (signals), sem detecção de mudanças estilo Angular varrendo tudo a cada quadro.
-- **Muitos objetos** (balas, partículas): pode ser preciso um modo mais leve (ex.: ECS) além
-  dos componentes completos.
-- **Escopo:** o framework deve crescer junto com jogos reais. Implementar primeiro o núcleo
-  (componentes, ciclo de vida, loop, DI) e deixar templates/compilador para depois.
+```
+run()
+  └── every frame:
+        1. call start() on newly added objects (first frame only)
+        2. call update(dt) on every object
+        3. render the scene
+        4. call end() on removed objects and drop them from the list
+```
 
-### Proposto (ainda a confirmar com o dono do projeto)
+Example:
 
-Não trate os itens abaixo como definitivos; confirme antes de implementar algo que dependa deles.
+```js
+class Player {
+  start() {
+    this.speed = 5;
+  }
 
-| Tema | Proposta |
-|---|---|
-| Tecnologia | TypeScript + Vite (o framework usa decorators e DI) |
-| Plataforma | Navegador (HTML5 + Canvas) |
-| Uso da engine | Opcional para os jogos |
-| Renderização inicial | Canvas 2D (WebGL/3D fica para depois) |
-| Nome do framework | A definir |
-| Descoberta de jogos | Ficha `game.json` em cada pasta de jogo, lida pelo hub |
-| Escopo inicial do hub | Vitrine simples: capa, nome, descrição, botão "Jogar" |
-| Publicação | GitHub Pages |
-| Licença | MIT para código; CC-BY para arte e sons |
-| Idioma | Português |
+  update(dt) {
+    // move, read input, etc.
+  }
 
-Exemplo de `game.json` proposto:
-
-```json
-{
-  "nome": "Nox",
-  "descricao": "Explore a escuridão com sua luz.",
-  "capa": "capa.png",
-  "tags": ["ação", "exploração"],
-  "autor": "Fulano"
+  end() {
+    // cleanup
+  }
 }
 ```
 
-## Convenções para quem for contribuir (incluindo IA)
+## Decision status
 
-- Cada pasta (`hub/`, `engine/`, cada jogo em `games/`) deve ter seu próprio `README.md`
-  explicando o que é e como rodar.
-- Um jogo não deve depender de arquivos de outro jogo; código compartilhado vai para `engine/`.
-- Ao tomar ou mudar uma decisão de arquitetura, atualize a seção "Status das decisões" acima.
-- Jogos devem ser originais: não recriar jogos existentes (nome, personagens, arte, fases).
+### Decided
+
+- Monorepo with independent folders per project.
+- `hub` is a website that gathers all games.
+- We build **our own framework** (in `Framework/`), simple, class + lifecycle methods.
+- Third-party libraries live in `Libs/`: three.js (3D) and ammo.js (physics). The project is **3D**.
+- Language: JavaScript now, with a possible migration to TypeScript later.
+- Everything in English.
+
+### Proposed (to be confirmed with the project owner)
+
+Do not treat these as final; confirm before implementing anything that depends on them.
+
+| Topic | Proposal |
+|---|---|
+| Build | No build step for now (native ES modules); TypeScript + Vite later |
+| Types meanwhile | JSDoc comments + `// @ts-check` to ease the TypeScript migration |
+| `engine/` vs `Framework/` | `Framework/` replaces the previously planned `engine/` folder |
+| Separate `draw` method | Probably unnecessary with three.js (it renders the scene itself) |
+| Base class | Optional `GameObject` base class providing helpers (e.g. `destroy()`) |
+| Child objects | Parent/child hierarchy, possibly later |
+| Game discovery | A `game.json` file in each game folder, read by the hub |
+| Initial hub scope | Simple showcase: cover, name, description, "Play" button |
+| Hosting | GitHub Pages |
+| License | MIT for code; CC-BY for art and sound |
+| Framework name | To be defined |
+
+Proposed `game.json` example:
+
+```json
+{
+  "name": "Nox",
+  "description": "Explore the darkness with your light.",
+  "cover": "cover.png",
+  "tags": ["action", "exploration"],
+  "author": "Someone"
+}
+```
+
+## Conventions (for contributors, including AI)
+
+- Each folder (`hub/`, `Framework/`, each game in `games/`) should have its own `README.md`
+  explaining what it is and how to run it.
+- A game must not depend on another game's files; shared code goes into `Framework/`.
+- Do not modify files in `Libs/`; to update a library, replace it with a new release and update
+  `Libs/README.md`.
+- The ammo.js WebAssembly build must be served over HTTP (a local server), not opened via `file://`.
+- When making or changing an architecture decision, update the "Decision status" section above.
+- Games must be original: do not recreate existing games (name, characters, art, levels).
