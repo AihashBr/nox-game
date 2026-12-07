@@ -50,7 +50,7 @@ class Player {
     // move, read input, etc.
   }
 
-  end() {
+  end(): void {
     // cleanup
   }
 }
