@@ -42,53 +42,13 @@ nox-game/
 Libs (three.js, ammo.js) ──used by──► Framework ──used by──► games/* ──listed in──► hub
 ```
 
-## Framework design
+## Framework
 
-The framework is intentionally **simple**. It is inspired by the idea of components with
-lifecycle hooks, but it does **not** copy Angular's complexity: no templates, no `@if`/`@for`,
-no compiler.
+A simple framework: game objects are plain classes with optional lifecycle methods
+(`start`, `update(dt)`, `end`) that the game loop calls. No templates or compiler.
 
-- A game object is a plain **class** that may define lifecycle methods.
-- The framework (the "controller" / game loop) calls those methods at the right time.
-  This inversion of control is what makes it a framework rather than a library.
-- All lifecycle methods are optional; the framework skips the ones a class does not define.
-
-Lifecycle methods (names agreed so far: `start`, `update`, `end`):
-
-| Method | When the framework calls it |
-|---|---|
-| `start()` | Once, when the object enters the game |
-| `update(dt)` | Every frame; `dt` is the time since the last frame, in seconds |
-| `end()` | Once, when the object is removed from the game |
-
-Loop sketch:
-
-```
-run()
-  └── every frame:
-        1. call start() on newly added objects (first frame only)
-        2. call update(dt) on every object
-        3. render the scene
-        4. call end() on removed objects and drop them from the list
-```
-
-Example:
-
-```js
-class Player {
-  start() {
-    this.speed = 5;
-  }
-
-  update(dt) {
-    // move, read input, etc.
-  }
-
-  end() {
-    // cleanup
-  }
-}
-```
+**Details live in [`Framework/CLAUDE.md`](Framework/CLAUDE.md)**; keep framework-specific
+decisions there, not here.
 
 ## Decision status
 
@@ -108,16 +68,11 @@ Do not treat these as final; confirm before implementing anything that depends o
 | Topic | Proposal |
 |---|---|
 | Build | No build step for now (native ES modules); TypeScript + Vite later |
-| Types meanwhile | JSDoc comments + `// @ts-check` to ease the TypeScript migration |
 | `engine/` vs `Framework/` | `Framework/` replaces the previously planned `engine/` folder |
-| Separate `draw` method | Probably unnecessary with three.js (it renders the scene itself) |
-| Base class | Optional `GameObject` base class providing helpers (e.g. `destroy()`) |
-| Child objects | Parent/child hierarchy, possibly later |
 | Game discovery | A `game.json` file in each game folder, read by the hub |
 | Initial hub scope | Simple showcase: cover, name, description, "Play" button |
 | Hosting | GitHub Pages |
 | License | MIT for code; CC-BY for art and sound |
-| Framework name | To be defined |
 
 Proposed `game.json` example:
 
