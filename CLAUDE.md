@@ -46,6 +46,32 @@ engine  ──usada por──►  games/*  ──listados no──►  hub
 - Monorepo com a estrutura acima (`hub/`, `engine/`, `games/`).
 - Cada jogo fica em sua própria pasta dentro de `games/`.
 - O `hub` é um site que reúne todos os jogos.
+- **Framework próprio:** `engine/` será um framework de desenvolvimento de jogos criado por nós,
+  inspirado no Angular (componentes, ciclo de vida, injeção de dependência, inputs/outputs,
+  reatividade). Não usamos o Angular em si dentro dos jogos.
+
+## Framework (engine) — ideias de design
+
+Conceitos do Angular e como se traduzem para jogos:
+
+| Angular | No framework |
+|---|---|
+| Componentes (`@Component`) | Objetos de jogo: `Player`, `Inimigo`, `Moeda`, `HUD` |
+| Ciclo de vida (`ngOnInit`, `ngOnDestroy`) | `onInit`, `onUpdate(dt)` a cada quadro, `onDestroy` |
+| Injeção de dependência | Serviços (`Input`, `Audio`, `Assets`, `Save`) injetados nos componentes |
+| `@Input` / `@Output` | Propriedades configuráveis e eventos |
+| Templates | Descrição da árvore da cena |
+| Rotas | Cenas (menu → fase → game over) |
+| Signals | Estado reativo (vida, pontos, HUD) |
+
+Cuidados conhecidos:
+
+- **Desempenho:** o jogo roda ~60 quadros/s; o framework tem loop próprio e reatividade leve
+  (signals), sem detecção de mudanças estilo Angular varrendo tudo a cada quadro.
+- **Muitos objetos** (balas, partículas): pode ser preciso um modo mais leve (ex.: ECS) além
+  dos componentes completos.
+- **Escopo:** o framework deve crescer junto com jogos reais. Implementar primeiro o núcleo
+  (componentes, ciclo de vida, loop, DI) e deixar templates/compilador para depois.
 
 ### Proposto (ainda a confirmar com o dono do projeto)
 
@@ -53,9 +79,11 @@ Não trate os itens abaixo como definitivos; confirme antes de implementar algo 
 
 | Tema | Proposta |
 |---|---|
-| Tecnologia | JavaScript puro, sem etapa de build |
+| Tecnologia | TypeScript + Vite (o framework usa decorators e DI) |
 | Plataforma | Navegador (HTML5 + Canvas) |
 | Uso da engine | Opcional para os jogos |
+| Renderização inicial | Canvas 2D (WebGL/3D fica para depois) |
+| Nome do framework | A definir |
 | Descoberta de jogos | Ficha `game.json` em cada pasta de jogo, lida pelo hub |
 | Escopo inicial do hub | Vitrine simples: capa, nome, descrição, botão "Jogar" |
 | Publicação | GitHub Pages |
