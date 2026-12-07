@@ -58,7 +58,8 @@ decisions there, not here.
 - `hub` is a website that gathers all games.
 - We build **our own framework** (in `Framework/`), simple, class + lifecycle methods.
 - Third-party libraries live in `Libs/`: three.js (3D) and ammo.js (physics). The project is **3D**.
-- Language: JavaScript now, with a possible migration to TypeScript later.
+- **TypeScript from day one, fully typed**, with `strict` mode on. No plain `.js` source files.
+- **Vite** as dev server and build tool (it also serves the ammo.js WebAssembly file over HTTP).
 - Everything in English.
 
 ### Proposed (to be confirmed with the project owner)
@@ -67,7 +68,6 @@ Do not treat these as final; confirm before implementing anything that depends o
 
 | Topic | Proposal |
 |---|---|
-| Build | No build step for now (native ES modules); TypeScript + Vite later |
 | `engine/` vs `Framework/` | `Framework/` replaces the previously planned `engine/` folder |
 | Game discovery | A `game.json` file in each game folder, read by the hub |
 | Initial hub scope | Simple showcase: cover, name, description, "Play" button |
@@ -95,4 +95,7 @@ Proposed `game.json` example:
   `Libs/README.md`.
 - The ammo.js WebAssembly build must be served over HTTP (a local server), not opened via `file://`.
 - When making or changing an architecture decision, update the "Decision status" section above.
+- TypeScript rules: `strict: true`; no `any` (use `unknown` and narrow); no `@ts-ignore`;
+  explicit types on public APIs. Vite only strips types, it does not check them, so the
+  build must run `tsc --noEmit` before `vite build`.
 - Games must be original: do not recreate existing games (name, characters, art, levels).

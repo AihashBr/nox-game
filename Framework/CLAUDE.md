@@ -38,13 +38,15 @@ run()
 
 Example of a game object:
 
-```js
+```ts
 class Player {
-  start() {
-    this.speed = 5;
+  private speed = 5;
+
+  start(): void {
+    // initial setup
   }
 
-  update(dt) {
+  update(dt: number): void {
     // move, read input, etc.
   }
 
@@ -62,12 +64,11 @@ class Player {
 
 ## Technical choices
 
-- **Decided:** JavaScript now, possible migration to TypeScript later.
+- **Decided:** TypeScript from day one, fully typed, `strict` mode on (see root `CLAUDE.md`).
 - **Proposed (confirm before relying on them):**
-  - Native ES modules, no build step.
-  - JSDoc comments + `// @ts-check` for types, to ease the TypeScript migration.
-  - Configuration via plain properties / `static` fields instead of decorators
-    (browsers do not run decorators without a build step).
+  - Lifecycle methods declared through an interface or base class so their signatures
+    are type-checked.
+  - Configuration via plain typed properties; decorators only if a real need appears.
   - No separate `draw` method: three.js renders the scene itself.
   - Optional `GameObject` base class providing helpers (e.g. `destroy()`).
   - Parent/child object hierarchy, possibly later.
@@ -77,4 +78,6 @@ class Player {
 
 - Keep the core small; add features only when a real game needs them.
 - Everything in English (code, comments, docs).
+- Everything typed: explicit types on public APIs (parameters, return types, class fields);
+  no `any` (use `unknown` and narrow it), no `@ts-ignore`.
 - When a framework decision changes, update this file.
