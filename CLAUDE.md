@@ -16,7 +16,7 @@ a single repository holding several independent projects, each in its own folder
 The project has these parts:
 
 - **hub** — website/showcase that lists all games and lets players pick one and play.
-- **Framework** — our own game development framework, shared by the games.
+- **Framework** — our own game development framework; also the template every game is copied from.
 - **games** — the games themselves, one per folder.
 - **Libs** — third-party libraries (three.js, ammo.js).
 
@@ -26,12 +26,12 @@ The project has these parts:
 nox-game/
 ├── CLAUDE.md     ← this file (AI context)
 ├── README.md     ← project introduction for people
-├── Framework/    ← our game framework (currently only an empty index.html)
+├── Framework/    ← our game framework + game template (TypeScript, Vite, three.js)
 ├── Libs/         ← third-party libraries; do not edit, see Libs/README.md
 │   ├── three/    ← three.js r187 (3D rendering)
 │   └── ammo/     ← ammo.js (physics, Bullet port)
 ├── hub/          ← (planned) the website listing all games
-└── games/        ← (planned) one folder per game
+└── games/        ← (planned) one folder per game, each a copy of Framework/
     ├── game-1/
     └── ...
 ```
@@ -39,13 +39,15 @@ nox-game/
 ### How the parts relate
 
 ```
-Libs (three.js, ammo.js) ──used by──► Framework ──used by──► games/* ──listed in──► hub
+Framework ──copied into──► games/* ──listed in──► hub
 ```
 
 ## Framework
 
-A simple framework: game objects are plain classes with optional lifecycle methods
-(`start`, `update(dt)`, `end`) that the game loop calls. No templates or compiler.
+A simple TypeScript framework on top of three.js. A game is a copy of `Framework/`; the game
+code lives in `src/game/` as objects (`<name>.object.ts` / `.behavior.ts` / `.ui.ts`), components
+(`<name>.component.ts`) and scenes (`scenes/<name>/index.json`), found by naming convention.
+The framework calls `start`, `update(dt)` and `end`.
 
 **Details live in [`Framework/CLAUDE.md`](Framework/CLAUDE.md)**; keep framework-specific
 decisions there, not here.
@@ -57,7 +59,10 @@ decisions there, not here.
 - Monorepo with independent folders per project.
 - `hub` is a website that gathers all games.
 - We build **our own framework** (in `Framework/`), simple, class + lifecycle methods.
-- Third-party libraries live in `Libs/`: three.js (3D) and ammo.js (physics). The project is **3D**.
+- A game is created by copying the whole `Framework/` folder (framework + template).
+- The project is **3D**: three.js for rendering; ammo.js planned for physics.
+- Games get three.js from npm (with types) so each game folder is self-contained. `Libs/` holds
+  downloaded copies of three.js and ammo.js; whether to keep it is still open.
 - **TypeScript from day one, fully typed**, with `strict` mode on. No plain `.js` source files.
 - **Vite** as dev server and build tool (it also serves the ammo.js WebAssembly file over HTTP).
 - Everything in English.
@@ -68,7 +73,6 @@ Do not treat these as final; confirm before implementing anything that depends o
 
 | Topic | Proposal |
 |---|---|
-| `engine/` vs `Framework/` | `Framework/` replaces the previously planned `engine/` folder |
 | Game discovery | A `game.json` file in each game folder, read by the hub |
 | Initial hub scope | Simple showcase: cover, name, description, "Play" button |
 | Hosting | GitHub Pages |
@@ -88,6 +92,7 @@ Proposed `game.json` example:
 
 ## Conventions (for contributors, including AI)
 
+- `Framework/` replaces the previously planned `engine/` folder.
 - Each folder (`hub/`, `Framework/`, each game in `games/`) should have its own `README.md`
   explaining what it is and how to run it.
 - A game must not depend on another game's files; shared code goes into `Framework/`.
@@ -97,5 +102,5 @@ Proposed `game.json` example:
 - When making or changing an architecture decision, update the "Decision status" section above.
 - TypeScript rules: `strict: true`; no `any` (use `unknown` and narrow); no `@ts-ignore`;
   explicit types on public APIs. Vite only strips types, it does not check them, so the
-  build must run `tsc --noEmit` before `vite build`.
+  build must type check before `vite build` (`npm run build` does this).
 - Games must be original: do not recreate existing games (name, characters, art, levels).
