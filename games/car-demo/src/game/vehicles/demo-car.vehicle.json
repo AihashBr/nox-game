@@ -1,0 +1,69 @@
+{
+  "format": "nox.vehicle",
+  "version": 1,
+  "name": "demo-car",
+  "model": "demo-car.glb",
+  "scale": 1,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "mass": 1200,
+  "bodyNode": "body",
+  "centerOfMass": [0, 0.35, 0],
+  "deformation": 0.5,
+  "sound": { "volume": 0.8, "idlePitch": 0.6, "maxPitch": 2 },
+  "wheels": [
+    {
+      "position": "front-left",
+      "node": "wheel_front_left",
+      "offset": [-0.82, 0.36, -1.3],
+      "radius": 0.36,
+      "width": 0.26,
+      "steering": true,
+      "drive": false,
+      "brake": true,
+      "handbrake": false,
+      "suspension": { "restLength": 0.3, "travel": 0.2, "stiffness": 30, "damping": 4.5 }
+    },
+    {
+      "position": "front-right",
+      "node": "wheel_front_right",
+      "offset": [0.82, 0.36, -1.3],
+      "radius": 0.36,
+      "width": 0.26,
+      "steering": true,
+      "drive": false,
+      "brake": true,
+      "handbrake": false,
+      "suspension": { "restLength": 0.3, "travel": 0.2, "stiffness": 30, "damping": 4.5 }
+    },
+    {
+      "position": "rear-left",
+      "node": "wheel_rear_left",
+      "offset": [-0.82, 0.36, 1.25],
+      "radius": 0.36,
+      "width": 0.26,
+      "steering": false,
+      "drive": true,
+      "brake": true,
+      "handbrake": true,
+      "suspension": { "restLength": 0.3, "travel": 0.2, "stiffness": 30, "damping": 4.5 }
+    },
+    {
+      "position": "rear-right",
+      "node": "wheel_rear_right",
+      "offset": [0.82, 0.36, 1.25],
+      "radius": 0.36,
+      "width": 0.26,
+      "steering": false,
+      "drive": true,
+      "brake": true,
+      "handbrake": true,
+      "suspension": { "restLength": 0.3, "travel": 0.2, "stiffness": 30, "damping": 4.5 }
+    }
+  ],
+  "engine": { "maxSpeed": 40, "reverseSpeed": 8, "acceleration": 9, "brakeForce": 14, "steeringAngle": 35 },
+  "enterable": false,
+  "seats": [],
+  "doors": [],
+  "camera": { "offset": [0, 2.6, 7], "lookAtOffset": [0, 1, 0], "fov": 65 }
+}

@@ -29,6 +29,7 @@ export class Physics {
   readonly world: RAPIER.World;
 
   private readonly tracked = new Set<Tracked>();
+  private readonly stepListeners = new Set<(dt: number) => void>();
   private accumulator = 0;
 
   private constructor(gravity: Vector3Tuple) {
@@ -58,6 +59,16 @@ export class Physics {
     this.world.removeRigidBody(body);
   }
 
+  /**
+   * Calls `listener` before every fixed step, with the step length in seconds. Use it for
+   * controllers that must act at the physics rate (e.g. vehicles). Returns a function that
+   * removes the listener.
+   */
+  onStep(listener: (dt: number) => void): () => void {
+    this.stepListeners.add(listener);
+    return () => this.stepListeners.delete(listener);
+  }
+
   /** Advances the simulation by `dt` seconds of game time, in fixed steps. */
   step(dt: number): void {
     this.accumulator = Math.min(this.accumulator + dt, PHYSICS_STEP * MAX_STEPS_PER_FRAME);
@@ -69,6 +80,7 @@ export class Physics {
       body.setNextKinematicRotation(node.quaternion);
     }
     while (this.accumulator >= PHYSICS_STEP) {
+      for (const listener of this.stepListeners) listener(PHYSICS_STEP);
       this.world.step();
       this.accumulator -= PHYSICS_STEP;
     }
@@ -82,6 +94,7 @@ export class Physics {
   /** Frees the simulation. */
   dispose(): void {
     this.tracked.clear();
+    this.stepListeners.clear();
     this.world.free();
   }
 }

@@ -1,4 +1,4 @@
-import type { AnimationClip, Object3D } from 'three';
+import { LoadingManager, type AnimationClip, type Object3D } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
@@ -14,10 +14,34 @@ export interface Model {
  * Reached through `game.assets`.
  */
 export class Assets {
-  private readonly loader = new GLTFLoader();
+  private readonly manager = new LoadingManager();
+  private readonly loader = new GLTFLoader(this.manager);
   private readonly models = new Map<string, Promise<Model>>();
+  private files: Readonly<Record<string, string>> = {};
 
-  /** Loads a glTF/GLB file (URL relative to the page, e.g. `/models/car.glb`). */
+  constructor() {
+    // Project paths (and the files a .gltf references next to it) become their served URLs.
+    this.manager.setURLModifier((url) => this.files[url] ?? url);
+  }
+
+  /**
+   * Tells where the game's asset files are served (`Registry.files`): in a build they get new
+   * names, and `/src/game/vehicles/car.glb` must become e.g. `./assets/car-1a2b3c.glb`.
+   * Called by the game.
+   */
+  setFiles(files: Readonly<Record<string, string>>): void {
+    this.files = files;
+  }
+
+  /** The URL a project path is served at (the path itself if it is not a known asset file). */
+  url(path: string): string {
+    return this.files[path] ?? path;
+  }
+
+  /**
+   * Loads a glTF/GLB file: a URL relative to the page (`/models/car.glb`, from `public/`) or the
+   * project path of a file in `src/game/` (`/src/game/vehicles/car.glb`).
+   */
   async model(url: string): Promise<Model> {
     let source = this.models.get(url);
     if (source === undefined) {

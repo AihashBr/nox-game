@@ -2,6 +2,7 @@ import { Color, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { Scene as SceneData } from '@nox/formats';
 import { Assets } from './assets';
 import type { ComponentClass } from './component';
+import { Controls } from './controls';
 import type { GameObject, GameObjectClass } from './game-object';
 import { Input } from './input';
 import { Physics } from './physics';
@@ -49,7 +50,13 @@ const MAX_DELTA = 0.1;
 export class Game {
   readonly camera = new PerspectiveCamera(60, 1, 0.1, 1000);
   readonly renderer: WebGLRenderer;
+  /** Raw keyboard state. Prefer {@link controls}, which also covers gamepads and touch screens. */
   readonly input: Input;
+  /**
+   * Player controls for keyboard, gamepad and touch screen: named actions, remapping,
+   * sensitivity, on-screen controls. See {@link Controls}.
+   */
+  readonly controls: Controls;
   /** Loads and caches models. */
   readonly assets = new Assets();
   /** The physics simulation. Add `RigidBody` components to objects to use it. */
@@ -84,7 +91,9 @@ export class Game {
     container.append(this.uiLayer);
 
     this.world = new World(registry, { game: this, uiLayer: this.uiLayer });
+    this.assets.setFiles(registry.files);
     this.input = new Input(window);
+    this.controls = new Controls({ input: this.input, target: window, container });
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -194,6 +203,7 @@ export class Game {
   dispose(): void {
     this.stop();
     this.world.clear();
+    this.controls.dispose();
     this.input.dispose();
     this.physics.dispose();
     this.resizeObserver.disconnect();
@@ -207,6 +217,7 @@ export class Game {
     this.lastFrameTime = now;
     this.elapsed += dt;
 
+    this.controls.update(dt);
     this.world.startNewObjects();
     this.world.update(dt);
     this.physics.step(dt);

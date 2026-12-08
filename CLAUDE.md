@@ -49,7 +49,11 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 ### Decided
 
 - Monorepo (npm workspaces); framework as a shared package, games depend on it.
-- Physics: Rapier, fixed 60 Hz step, via the `RigidBody` component (`game.physics`).
+- Physics: Rapier, fixed 60 Hz step, via the `RigidBody` component (`game.physics`); vehicles via
+  the framework's `Vehicle` component (reads `*.vehicle.json`).
+- Player input: `game.controls`, named actions over keyboard, gamepad and touch. The framework
+  offers remapping, sensitivity, touch steering types and movable on-screen controls **as an API
+  only, with no settings menu**: each game's programmer builds that front-end (owner's decision).
 - Own framework (simple: classes + lifecycle methods), TypeScript strict from day one, Vite.
 - 3D with three.js (from npm, with types). `Libs/` was removed.
 - Object = folder with `<name>.object.ts` (+ optional `.behavior.ts`, `.ui.ts`); Unity-like

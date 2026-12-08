@@ -10,7 +10,7 @@ packages/framework/   @nox/framework — runtime (Game, GameObject, Behavior, Co
 packages/formats/     @nox/formats — file formats (zod) + JSON Schemas
 packages/cli/         @nox/cli — `npm run nox -- …` (create/describe/check)
 engine/scene-editor/  scene editor (served at /editor/scene by `npm run dev` in a game; /editor lists all editors)
-engine/…              more editors planned (character, vehicle, building) — see engine/README.md
+engine/vehicle-editor/, engine/character-editor/  /editor/vehicle, /editor/character; building editor planned
 templates/game/       template copied by create_game
 games/<name>/         one game per folder
 ai/mcp/               this MCP server
@@ -49,7 +49,8 @@ export default class CarBehavior extends Behavior<Car> {
   override update(dt: number): void {
     this.object.properties.turnSpeed;          // typed
     this.node.position;                         // the Object3D from render()
-    this.input.isDown('KeyW');                  // also wasPressed, wasReleased, axis(neg, pos)
+    this.game.controls.isDown('jump');          // actions: keyboard + gamepad + touch (see below)
+    this.input.isDown('KeyW');                  // raw keyboard only
     this.object.requireComponent(Speed);        // or getComponent (may be undefined)
     this.game.spawn(Crate, { position: [0, 1, 0], properties: { color: '#fff' },
                              components: [{ type: Lifetime, properties: { seconds: 3 } }] });
@@ -76,7 +77,29 @@ export default class CarUI extends ObjectUI<Car> {
 
 Property values: `string | number | boolean | number[]`. Hex color strings (`"#rrggbb"`) get a
 color picker in the editor. Keys: `KeyboardEvent.code` (`"KeyW"`, `"ArrowUp"`, `"Space"`).
-Frame order: start new objects → components.update → behaviors.update → UIs → destroy → render.
+Frame order: controls → start new objects → components.update → behaviors.update → physics →
+UIs → destroy → render.
+
+## Player input: `game.controls`
+
+Read **actions** (0…1), not devices, so a game works on computer, gamepad and phone:
+`controls.define('jump', { label: 'Jump', keys: ['Space'], gamepad: ['A'] })` once, then
+`isDown / wasPressed / wasReleased / value(name)` and `axis(negative, positive)` (-1…1).
+On-screen buttons: `controls.touch.add({ id, group, kind: 'button', action, label, placement: { x, y, size } })`
+and `touch.showGroup(group)`. The framework has **no settings menu** on purpose: remapping
+(`keyboard/gamepad.capture()` + `set()`), sensitivity (`gamepad.sensitivity`, `deadzone`,
+`touch.sensitivity`), touch steering (`touch.steering`: buttons, joystick, wheel, tilt), moving
+on-screen controls (`touch.place()`, `touch.editing`) and saving (`controls.persist(key)`) are an
+API the game's own UI calls. Details: packages/framework/README.md, "Player controls".
+
+## Vehicles
+
+Vehicles come from the vehicle editor (`src/game/vehicles/<name>.vehicle.json`). Make them
+drivable with the framework's `Vehicle` component (`components/vehicle/vehicle.component.ts`:
+`export { Vehicle as default } from '@nox/framework';`) on an object that renders an empty Group:
+`{ "type": "vehicle", "properties": { "file": "<name>", "player": true } }`. `player: false` →
+drive it from code through `vehicle.input` (`throttle`, `brake`, `steer`, `handbrake`). Read
+`vehicle.speed` (m/s), `vehicle.data.camera`. Example: games/car-demo.
 
 ## Scenes
 
@@ -87,8 +110,7 @@ Frame order: start new objects → components.update → behaviors.update → UI
   "folders": ["Enemies"],
   "objects": [
     { "type": "car", "name": "Player", "position": [0, 0, 0], "rotation": [0, 90, 0],
-      "properties": { "color": "#1d4ed8" },
-      "components": [{ "type": "speed", "properties": { "max": 14 } }] },
+      "components": [{ "type": "vehicle", "properties": { "file": "sports-car" } }] },
     { "type": "crate", "folder": "Enemies", "position": [3, 0.5, 0] }
   ]
 }
@@ -108,6 +130,6 @@ building hierarchies inside an object's `render()`.
 ## What people do better in the editors
 
 Placing objects precisely, tuning values by eye, aligning items to hands in animations, setting
-up wheels, doors and seats, drawing walls. Prefer leaving those to the editors (scene editor
-now; character/vehicle/building editors are planned, their file formats already exist in
+up wheels, doors and seats, drawing walls. Prefer leaving those to the editors (scene, vehicle and
+character editors now; the building editor is planned, its file format already exists in
 @nox/formats) and focus on code, structure and logic.

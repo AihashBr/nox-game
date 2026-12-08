@@ -40,6 +40,6 @@ any problem that would stop the file from saving.
 ## Not done yet
 
 Undo / redo, test drive, previewing a door opening, previewing the real character model in the
-entry ghost (it is a capsule), trunk, and the runtime `vehicle` component that reads these files.
-The sound and deformation settings are saved, but the game ignores them until audio and crash
-damage exist.
+entry ghost (it is a capsule), trunk. In the game, the framework's `Vehicle` component drives
+these files (see the framework README, "Vehicles"); it does not use the seats, doors, sound and
+deformation settings yet.

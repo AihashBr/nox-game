@@ -61,10 +61,11 @@ describe('Project', () => {
   it('describes the example game from its source files', async () => {
     const description = await new Project().describe('car-demo');
     expect(description.errors).toEqual([]);
-    expect(description.objects.find((item) => item.type === 'car')?.properties).toEqual({
-      color: '#d62828',
-      turnSpeed: 120,
+    expect(description.objects.find((item) => item.type === 'crate')?.properties).toEqual({
+      size: 1,
+      color: '#b5835a',
     });
+    expect(description.components.map((item) => item.type)).toContain('vehicle');
     expect(description.scenes).toContain('main');
   });
 

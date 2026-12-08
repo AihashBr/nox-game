@@ -1,11 +1,11 @@
 import { ObjectUI } from '@nox/framework';
-import Speed from '../../components/speed/speed.component';
+import Vehicle from '../../components/vehicle/vehicle.component';
 import type Car from './car.object';
 
 /** A name tag that floats above the car and shows its speed. */
 export default class CarUI extends ObjectUI<Car> {
   override anchor = 'object' as const;
-  override anchorOffset: [number, number, number] = [0, 1.8, 0];
+  override anchorOffset: [number, number, number] = [0, 2, 0];
 
   private label: HTMLSpanElement | null = null;
 
@@ -30,8 +30,8 @@ export default class CarUI extends ObjectUI<Car> {
 
   override update(): void {
     if (this.label === null) return;
-    const speed = this.object.requireComponent(Speed);
+    const vehicle = this.object.requireComponent(Vehicle);
     // 1 world unit = 1 meter, so m/s * 3.6 = km/h.
-    this.label.textContent = `${Math.round(Math.abs(speed.current) * 3.6)} km/h`;
+    this.label.textContent = `${Math.round(Math.abs(vehicle.speed) * 3.6)} km/h`;
   }
 }

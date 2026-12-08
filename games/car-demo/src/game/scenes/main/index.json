@@ -9,11 +9,11 @@
       "name": "Ground",
       "folder": "Environment",
       "position": [0, -0.01, 0],
-      "properties": { "size": 80 },
+      "properties": { "size": 300 },
       "components": [
         {
           "type": "rigid-body",
-          "properties": { "type": "fixed", "size": [80, 0.02, 80] }
+          "properties": { "type": "fixed", "size": [300, 0.02, 300] }
         }
       ]
     },
@@ -21,12 +21,11 @@
       "type": "car",
       "name": "Player",
       "folder": "Gameplay",
-      "position": [14.084, 0, 19.842],
-      "properties": { "color": "#d62828" },
+      "position": [14, 0.1, 20],
       "components": [
         {
-          "type": "speed",
-          "properties": { "max": 14, "acceleration": 10 }
+          "type": "vehicle",
+          "properties": { "file": "demo-car" }
         }
       ]
     },
@@ -62,14 +61,21 @@
       "name": "Crate",
       "folder": "Props",
       "position": [-5, 0.5, -12],
-      "rotation": [0, 30, 0]
+      "rotation": [0, 30, 0],
+      "components": [{ "type": "rigid-body" }]
     },
     {
       "type": "crate",
       "name": "Big crate",
       "folder": "Props",
       "position": [-8, 1, 4],
-      "properties": { "size": 2, "color": "#6d597a" }
+      "properties": { "size": 2, "color": "#6d597a" },
+      "components": [
+        {
+          "type": "rigid-body",
+          "properties": { "size": [2, 2, 2] }
+        }
+      ]
     }
   ]
 }

@@ -26,7 +26,7 @@ configurable components, so nothing generated has to be edited by hand.
 |---|---|---|---|---|
 | Scene editor | [`scene-editor/`](scene-editor/README.md) | ✅ working | `scenes/<name>/index.json` | `Game` (loads scenes) |
 | Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (no attachments yet) | `*.character.json` | `character` / `npc` components (planned) |
-| Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `vehicle` component (planned) |
+| Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `Vehicle` component (framework) |
 | Building editor | `building-editor/` | 📐 designed | `*.building.json` | `building` object (planned) |
 
 "Designed" means the file format already exists in `@nox/formats` (with tests and a JSON Schema)
@@ -39,8 +39,8 @@ and the editor is specified below.
 - **No desktop app.** Each tool is served by the game's own Vite dev server and saves files
   through a plugin of that server (the browser itself cannot write to disk). Nothing to install
   besides the project. Each tool folder keeps its source and a `README.md`.
-- **Shared editor kit** (`editor-kit/`, planned): viewport, orbit camera, gizmo, inspector widgets,
-  undo/redo and file access, extracted from the scene editor when the second editor is built.
+- **Shared editor kit** (`editor-kit/`, started: DOM helpers, form fields, dialogs, the asset editor
+  plugin): viewport, orbit camera, gizmo and undo/redo still to move into it.
 
 ## Scene editor
 
@@ -54,10 +54,12 @@ Working now: see [`scene-editor/README.md`](scene-editor/README.md).
 - Saves readable JSON; the running game reloads automatically; **Play** opens the game on the
   current scene.
 
+Objects with a `vehicle` component show the vehicle's model.
+
 Next: place routes (NPC paths with stop points) and prefabs, multi-select, copy/paste between
 scenes, place characters/vehicles/buildings made with the other editors.
 
-## Character editor (designed)
+## Character editor (working, see its README)
 
 Format: `character` in `@nox/formats` (`*.character.json`).
 
@@ -130,6 +132,8 @@ Format: `building` in `@nox/formats` (`*.building.json`).
 1. ✅ Framework: glTF loading and physics ([Rapier](https://rapier.rs/), fixed step, `RigidBody`).
    Still missing: audio, standalone textures, Rapier's character and vehicle controllers.
 2. `editor-kit/` (started: DOM helpers, form fields, dialogs, the asset editor plugin); move the viewport, gizmo and undo/redo into it.
-3. ✅ Vehicle editor. Still missing: the `vehicle` component (runtime), test drive, undo/redo.
+3. ✅ Vehicle editor and the runtime `Vehicle` component (Rapier ray-cast vehicle, player controls on
+   keyboard, gamepad and touch through `game.controls`). Still missing: test drive in the editor,
+   undo/redo, and at runtime seats / doors / enter-exit, engine sound, deformation.
 4. ✅ Character editor (T-pose model, animation slots, movement, camera, NPC). Still missing: attachments, bone adjustments, test mode, the `character` / `npc` components, routes in the scene editor.
 5. Building editor and the `building` object.

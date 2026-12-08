@@ -21,7 +21,17 @@ src/
 ├── component.ts    Component (properties + lifecycle)
 ├── object-ui.ts    ObjectUI<T> (render(): HTMLElement, update, anchor)
 ├── lifecycle.ts    Lifecycle interface
-├── input.ts        keyboard (KeyboardEvent.code)
+├── input.ts        raw keyboard (KeyboardEvent.code)
+├── controls.ts     Controls (game.controls): actions over keyboard, gamepad and touch; remapping,
+│                   settings (JSON, persist), device detection. No UI: games build their own menus
+├── controls-settings.ts  ControlSettings (overrides only) + sanitize (storage may be stale)
+├── controls-math.ts      dead zone, sensitivity curve (|v|^(1/s)), tilt angle from gravity
+├── gamepad.ts      standard-mapping input names (Xbox), reading with dead zone / sensitivity
+├── touch-controls.ts  on-screen controls (button, joystick, steering: buttons/joystick/wheel/tilt),
+│                   groups, placement (x, y fractions + size px), layout editing by dragging
+├── vehicle.ts      Vehicle component (reads *.vehicle.json) + vehicle actions / touch layout
+├── vehicle-model.ts   loads a vehicle's model and wheel pivots (component and scene editor)
+├── vehicle-simulation.ts  Rapier ray-cast vehicle: chassis, wheels, engine, brakes, steering
 ├── properties.ts   PropertyValue, applyProperties (name + type checked)
 ├── styles.ts       injects the UI layer CSS
 └── world.test.ts   Vitest tests (Registry, lifecycle order, properties, edit mode)
@@ -40,17 +50,26 @@ src/
   goes in plain fields.
 - **World vs Game**: `World` owns objects and lifecycle and works without a renderer, so the
   scene editor uses it in edit mode (host `null`: only `render()` runs) and tests run in Node.
-- **Frame order**: start new objects → components.update → behavior.update → UIs → flush
-  destroyed (`end()`) → pending scene switch → render → input.endFrame.
+- **Frame order**: controls.update → start new objects → components.update → behavior.update →
+  physics.step (vehicles act in `physics.onStep`) → UIs → flush destroyed (`end()`) → pending
+  scene switch → render → input.endFrame.
+- **Controls**: actions are 0…1 values (axes are two actions) so keys, triggers, sticks and touch
+  all fit, and remapping is one list per action. The owner asked for keyboard remapping,
+  gamepad/touch sensitivity, movable touch controls and touch steering types **without any menu**:
+  only an API; the game's programmer builds the front-end.
+- **Vehicles**: forward is -Z (Rapier's controller is set to +Z, engine forces negated); steering
+  angle positive = left; `brakeForce` and `acceleration` are treated as m/s².
+- `Registry.load()` also reads `vehicles/*.vehicle.json` and the URLs of every asset file in
+  `src/game/` (`files`), so `game.assets` can load project paths in a build.
 - Scenes are validated by `@nox/formats` (zod) when the registry loads them.
 - Objects are created only by the framework (scenes, `game.spawn()`), never with `new`.
 
 ## Not done yet
 
 Audio, loading of textures on their own, physics extras (joints, raycasts, collision events,
-kinematic character controller, vehicle controller, nested bodies), mouse/touch/gamepad and
-action mapping, runtime `addComponent()`, events between objects, prefabs, the generic
-`character` / `npc` / `vehicle` / `building` runtime pieces for the editors' files.
+kinematic character controller, nested bodies), mouse look / pointer lock, runtime
+`addComponent()`, events between objects, prefabs, the generic `character` / `npc` / `building`
+runtime pieces, and vehicle seats / doors / sound / deformation.
 
 ## Rules
 

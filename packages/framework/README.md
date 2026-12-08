@@ -113,7 +113,7 @@ Available inside a behavior:
 | `this.object` | The object (typed: `Car`), with its `properties` |
 | `this.node` | The three.js object returned by `render()` (position, rotation, ...) |
 | `this.game` | The game: `spawn()`, `find()`, `loadScene()`, `camera`, `scene`, `time` |
-| `this.input` | Keyboard: `isDown()`, `wasPressed()`, `wasReleased()`, `axis()` |
+| `this.input` | Raw keyboard: `isDown()`, `wasPressed()`, `wasReleased()`, `axis()`. Prefer `this.game.controls` (keyboard, gamepad and touch; see [Player controls](#player-controls)) |
 
 ### `<name>.ui.ts`: HTML UI
 
@@ -227,6 +227,10 @@ override start(): void {
 `render()` is synchronous, so models are added from `start()` (or earlier with
 `await game.assets.preload([...])`). Assets are freed when the object is destroyed.
 
+Files inside `src/game/` (e.g. the models the vehicle editor imports into `src/game/vehicles/`)
+are loaded by their project path, `game.assets.model('/src/game/vehicles/car.glb')`: the
+registry knows where each one ends up in a build (`game.assets.url(path)`).
+
 ## Physics
 
 Physics uses [Rapier](https://rapier.rs/) and is always on: `game.physics`. Objects take part by
@@ -253,16 +257,91 @@ export { RigidBody as default } from '@nox/framework';
   `this.object.requireComponent(RigidBody).rapierBody` for forces and velocity, and
   `gravity: [x, y, z]` in `Game.create()` options to change gravity.
 
+## Player controls
+
+`game.controls` turns every device into named **actions** with values from 0 to 1: the keyboard
+(computer), gamepads and the touch screen (phones, tablets: on-screen controls). Game code reads
+actions, never devices, so the same code works everywhere.
+
+```ts
+// Once (e.g. in a behavior's start()): the action and its default bindings.
+this.game.controls.define('jump', { label: 'Jump', keys: ['Space'], gamepad: ['A'] });
+
+// Every frame:
+const { controls } = this.game;
+if (controls.wasPressed('jump')) …                     // also isDown(), wasReleased()
+const gas = controls.value('vehicle.accelerate');      // 0…1, analog with triggers and sticks
+const steer = controls.axis('vehicle.steer-left', 'vehicle.steer-right'); // -1…1
+controls.device;                                       // 'keyboard' | 'gamepad' | 'touch'
+```
+
+Gamepad inputs use Xbox names (`A`, `B`, `X`, `Y`, `LB`, `RB`, `LT`, `RT`, `Back`, `Start`, `LS`,
+`RS`, `DpadUp`…, `LeftStickLeft`, `LeftStickRight`, `LeftStickUp`, `RightStickDown`…); on a
+PlayStation pad `A` is ✕, `B` ○, `X` □, `Y` △. The device switches by itself to the one the player
+touched last; on-screen controls only show on touch screens.
+
+### Settings: an API, no menu
+
+The framework has **no settings screen**. Each game builds its own, its own way, with this API:
+
+| What | API |
+|---|---|
+| List actions and bindings | `controls.actions` → `{ name, label, keys, gamepad, defaultKeys, defaultGamepad }[]`; `keyName('KeyW')` → `"W"` |
+| Remap keys (computer) | `await controls.keyboard.capture()` (next key pressed, `{ signal }` to cancel) then `controls.keyboard.set(action, [code])`; `keyboard.reset(action?)`, `keyboard.actionsUsing(code)` for conflicts |
+| Remap the gamepad | `await controls.gamepad.capture()` then `controls.gamepad.set(action, [input])`; `gamepad.reset(action?)` |
+| Gamepad sensitivity | `controls.gamepad.sensitivity` (0.25…4, 1 = linear), `controls.gamepad.deadzone` (0…0.9) |
+| Touch sensitivity | `controls.touch.sensitivity` (0.25…4): joystick, steering wheel and tilt |
+| Touch steering type | `controls.touch.steering = 'buttons' \| 'joystick' \| 'wheel' \| 'tilt'`; for `tilt` call `await controls.touch.requestTiltPermission()` from a tap (iPhone), and `touch.calibrateTilt()` to make the current angle "straight" |
+| Move / resize on-screen controls | `controls.touch.widgets` (id, label, placement…), `controls.touch.place(id, { x, y, size })` (x, y = center as 0…1 of the screen, size in px), `touch.resetLayout(id?)`; or `controls.touch.editing = true` and the player drags them |
+| Look of on-screen controls | CSS: every control has the class `nox-touch-widget` and `data-nox-widget="<id>"` |
+| Save / load | `controls.persist('my-game')` (localStorage, once at startup), or `controls.settings` (plain JSON) + `controls.applySettings(json)`; `controls.onChange(fn)`, `controls.resetSettings()` |
+
+Sensitivity is a response curve, `value = input^(1 / sensitivity)`: a full movement always gives
+the full value; above 1 small movements count more, below 1 the center is finer. Games add their
+own on-screen buttons with `controls.touch.add({ id, group, kind: 'button', action, label,
+placement })` and show them with `touch.showGroup(group)` / `hideGroup(group)`.
+
+## Vehicles
+
+The `Vehicle` component drives a 4-wheel vehicle made with the vehicle editor
+(`src/game/vehicles/<name>.vehicle.json` plus its model): Rapier's ray-cast vehicle controller
+with the file's mass, center of mass, suspension, engine, brakes and handbrake. Expose it with
+`components/vehicle/vehicle.component.ts`:
+
+```ts
+export { Vehicle as default } from '@nox/framework';
+```
+
+```json
+{ "type": "car", "name": "Player", "position": [0, 0.1, 0],
+  "components": [{ "type": "vehicle", "properties": { "file": "sports-car" } }] }
+```
+
+- The object renders an empty `Group` (the component adds the model), faces -Z and is a direct
+  child of the scene. The scene editor shows the vehicle's model.
+- `player: true` (default): driven with `game.controls`, actions `vehicle.accelerate`,
+  `vehicle.brake` (reverses when stopped), `vehicle.steer-left` / `vehicle.steer-right`,
+  `vehicle.handbrake`, `vehicle.reset` (back on the wheels): W A S D / arrows, Space, R; RT, LT,
+  left stick, A, Y; and on-screen pedals and steering on phones (group `vehicle`).
+  `defineVehicleControls(game.controls)` declares them early, for a settings screen.
+- `player: false`: drive it from code (AI) with `vehicle.input` (`throttle`, `brake`, `steer`,
+  `handbrake`). It can change at any time (getting in and out).
+- Read `vehicle.speed` (m/s, `* 3.6` = km/h), `vehicle.grounded`, `vehicle.data` (the file, e.g.
+  `data.camera` for a chase camera), `vehicle.physics.body` (Rapier body); call `vehicle.reset()`.
+- Not used yet: seats, doors and enter/exit animations, engine sound, deformation.
+
 ## Frame order
 
 Every frame the framework:
 
-1. calls `start()` on objects created since the last frame (components first, then the behavior);
-2. calls `update(dt)` on every object (components first, then the behavior);
-3. calls `update(dt)` on every UI and moves object-anchored UIs;
-4. destroys the objects marked with `destroy()` (calling `end()`);
-5. switches scene if `loadScene()` was called;
-6. renders the scene.
+1. reads the player's controls (`game.controls`);
+2. calls `start()` on objects created since the last frame (components first, then the behavior);
+3. calls `update(dt)` on every object (components first, then the behavior);
+4. steps the physics (fixed 60 Hz steps; vehicles act before each step);
+5. calls `update(dt)` on every UI and moves object-anchored UIs;
+6. destroys the objects marked with `destroy()` (calling `end()`);
+7. switches scene if `loadScene()` was called;
+8. renders the scene.
 
 ## Rules
 

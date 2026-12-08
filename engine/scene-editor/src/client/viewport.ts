@@ -14,8 +14,8 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { SceneObject, Vec3 } from '@nox/formats';
-import type { GameObject, Registry } from '@nox/framework';
-import { World } from '@nox/framework/internal';
+import { Assets, Vehicle, type GameObject, type Registry } from '@nox/framework';
+import { World, loadVehicleModel } from '@nox/framework/internal';
 import { round } from './dom';
 import type { EditorStore } from './store';
 
@@ -39,9 +39,12 @@ export class Viewport {
   private snapping = false;
   private dragging = false;
 
+  /** Loads the models of vehicle previews. */
+  private readonly assets = new Assets();
+
   constructor(
     private readonly store: EditorStore,
-    registry: Registry,
+    private readonly registry: Registry,
   ) {
     this.world = new World(registry, null);
     this.element = document.createElement('div');
@@ -163,11 +166,30 @@ export class Viewport {
   /** Renders one scene entry. Returns an error message instead of throwing. */
   private create(object: SceneObject): string | null {
     try {
-      this.instances.set(object, this.world.create(this.world.blueprintOf(object)));
+      const instance = this.world.create(this.world.blueprintOf(object));
+      this.instances.set(object, instance);
+      this.previewVehicle(instance);
       return null;
     } catch (error: unknown) {
       return error instanceof Error ? error.message : String(error);
     }
+  }
+
+  /** Components do not run in the editor: show the model of a `vehicle` component anyway. */
+  private previewVehicle(instance: GameObject): void {
+    const vehicle = instance.components.find((component): component is Vehicle => component instanceof Vehicle);
+    if (vehicle === undefined || vehicle.properties.file === '') return;
+    let file: ReturnType<Registry['vehicle']>;
+    try {
+      file = this.registry.vehicle(vehicle.properties.file);
+    } catch (error: unknown) {
+      this.store.setStatus(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    this.assets.setFiles(this.registry.files);
+    loadVehicleModel(this.assets, file, instance.node, () => instance.isDestroyed).catch((error: unknown) => {
+      this.store.setStatus(`Vehicle "${file.name}": ${error instanceof Error ? error.message : String(error)}`);
+    });
   }
 
   private selectedNode(): Object3D | null {

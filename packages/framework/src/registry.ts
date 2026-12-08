@@ -1,4 +1,4 @@
-import { describeIssues, parseFormat, type Scene } from '@nox/formats';
+import { describeIssues, parseFormat, type Scene, type Vehicle as VehicleData } from '@nox/formats';
 import { Behavior, type BehaviorClass } from './behavior';
 import { Component, type ComponentClass } from './component';
 import { GameObject, type GameObjectClass } from './game-object';
@@ -29,6 +29,21 @@ export interface GameModules {
   components: Readonly<Record<string, unknown>>;
   /** Raw JSON of each `scenes/<name>/index.json`. */
   scenes: Readonly<Record<string, unknown>>;
+  /** Raw JSON of each `vehicles/<name>.vehicle.json` (made with the vehicle editor). */
+  vehicles?: Readonly<Record<string, unknown>>;
+  /**
+   * URL of each asset file (models, textures, sounds) in `src/game/`, keyed by its project path
+   * (`/src/game/vehicles/car.glb`). In a build the files get new names; this maps them.
+   */
+  files?: Readonly<Record<string, string>>;
+}
+
+/** A vehicle file, validated, with the folder its model paths are relative to. */
+export interface VehicleFile {
+  readonly name: string;
+  readonly data: VehicleData;
+  /** Project path of the folder holding the file, e.g. `/src/game/vehicles/`. */
+  readonly folder: string;
 }
 
 type Loaders = Record<string, () => Promise<unknown>>;
@@ -70,6 +85,17 @@ async function loadAll(loaders: Loaders): Promise<Record<string, unknown>> {
   return Object.fromEntries(entries);
 }
 
+function isStringRecord(value: Readonly<Record<string, unknown>>): value is Readonly<Record<string, string>> {
+  return Object.values(value).every((item) => typeof item === 'string');
+}
+
+/** Parses a vehicle file's JSON, throwing a readable error listing every problem. */
+export function parseVehicle(raw: unknown, name: string): VehicleData {
+  const result = parseFormat('vehicle', raw);
+  if (!result.ok) throw new Error(`Vehicle "${name}" is invalid:\n${describeIssues(result.issues)}`);
+  return result.value;
+}
+
 /** Parses a scene's JSON, throwing a readable error listing every problem. */
 export function parseScene(raw: unknown, name: string): Scene {
   const result = parseFormat('scene', raw);
@@ -83,6 +109,9 @@ export class Registry {
     private readonly objects: ReadonlyMap<string, ObjectType>,
     private readonly components: ReadonlyMap<string, ComponentType>,
     private readonly scenes: ReadonlyMap<string, Scene>,
+    private readonly vehicleFiles: ReadonlyMap<string, VehicleFile>,
+    /** URL of each asset file by project path; see {@link GameModules.files}. */
+    readonly files: Readonly<Record<string, string>>,
   ) {}
 
   /**
@@ -92,15 +121,22 @@ export class Registry {
   static async load(options: { scenes?: boolean } = {}): Promise<Registry> {
     const loadScenes = options.scenes ?? true;
     // Paths are relative to the game's project root.
-    const [objects, behaviors, uis, components, allScenes] = await Promise.all([
+    const [objects, behaviors, uis, components, allScenes, vehicles] = await Promise.all([
       loadAll(import.meta.glob('/src/game/objects/*/*.object.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.behavior.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.ui.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/components/*/*.component.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/scenes/*/index.json', { import: 'default' })),
+      loadAll(import.meta.glob('/src/game/vehicles/*.vehicle.json', { import: 'default' })),
     ]);
+    // Only URLs (strings) are imported, so loading them eagerly is cheap.
+    const files: Record<string, unknown> = import.meta.glob(
+      '/src/game/**/*.{glb,gltf,bin,png,jpg,jpeg,webp,ktx2,mp3,ogg,wav,m4a}',
+      { query: '?url', import: 'default', eager: true },
+    );
+    if (!isStringRecord(files)) throw new Error('Asset files must import as URLs.');
     const scenes = loadScenes ? allScenes : {};
-    return Registry.fromModules({ objects, behaviors, uis, components, scenes });
+    return Registry.fromModules({ objects, behaviors, uis, components, scenes, vehicles, files });
   }
 
   /** Builds a registry from already loaded modules (used by `load()`, tests and tools). */
@@ -142,7 +178,14 @@ export class Registry {
       scenes.set(folder, parseScene(raw, folder));
     }
 
-    return new Registry(objects, components, scenes);
+    const vehicles = new Map<string, VehicleFile>();
+    for (const [path, raw] of Object.entries(modules.vehicles ?? {})) {
+      const file = path.split('/').at(-1) ?? '';
+      const name = file.replace(/\.vehicle\.json$/, '');
+      vehicles.set(name, { name, data: parseVehicle(raw, name), folder: path.slice(0, path.length - file.length) });
+    }
+
+    return new Registry(objects, components, scenes, vehicles, { ...modules.files });
   }
 
   /** All object types, sorted by name. */
@@ -178,6 +221,23 @@ export class Registry {
       `Unknown component "${typeof type === 'string' ? type : type.name}". ` +
         `Available: ${[...this.components.keys()].join(', ') || '(none)'}.`,
     );
+  }
+
+  /** All vehicle names (`src/game/vehicles/<name>.vehicle.json`), sorted. */
+  get vehicleNames(): readonly string[] {
+    return [...this.vehicleFiles.keys()].sort();
+  }
+
+  /** A vehicle made with the vehicle editor. */
+  vehicle(name: string): VehicleFile {
+    const vehicle = this.vehicleFiles.get(name);
+    if (vehicle === undefined) {
+      throw new Error(
+        `Unknown vehicle "${name}" (src/game/vehicles/${name}.vehicle.json). ` +
+          `Available: ${this.vehicleNames.join(', ') || '(none)'}.`,
+      );
+    }
+    return vehicle;
   }
 
   scene(name: string): Scene {

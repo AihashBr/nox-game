@@ -51,5 +51,5 @@ play on it. See its README.
 ## Next
 
 Follow the roadmap in `README.md`: finish `editor-kit/` (viewport, gizmo, undo/redo shared by the editors),
-the runtime `vehicle` and `character` / `npc` components, character attachments, then the building editor (framework assets and
-physics are done; the vehicle editor works).
+the runtime `character` / `npc` components, character attachments, then the building editor (framework assets,
+physics and the runtime `Vehicle` component are done; the scene editor previews vehicle models).
