@@ -6,7 +6,9 @@
   "description": "Building editor for Nox games: walls, doors, windows, rooms, paint, furniture, stairs and roofs.",
   "license": "MIT",
   "exports": {
-    ".": "./src/plugin.ts"
+    ".": "./src/plugin.ts",
+    "./presets": "./src/client/presets.ts",
+    "./plan": "./src/client/plan.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

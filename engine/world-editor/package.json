@@ -6,7 +6,11 @@
   "description": "World editor for Nox games: sculpt and paint the terrain, brush models (grass, trees, rocks), water, sky, clouds and the time of day.",
   "license": "MIT",
   "exports": {
-    ".": "./src/plugin.ts"
+    ".": "./src/plugin.ts",
+    "./brush": "./src/client/brush.ts",
+    "./presets": "./src/client/presets.ts",
+    "./store": "./src/client/store.ts",
+    "./actions": "./src/client/actions.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

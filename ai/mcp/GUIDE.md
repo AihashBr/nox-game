@@ -99,7 +99,8 @@ drivable with the framework's `Vehicle` component (`components/vehicle/vehicle.c
 `export { Vehicle as default } from '@nox/framework';`) on an object that renders an empty Group:
 `{ "type": "vehicle", "properties": { "file": "<name>", "player": true } }`. `player: false` →
 drive it from code through `vehicle.input` (`throttle`, `brake`, `steer`, `handbrake`). Read
-`vehicle.speed` (m/s), `vehicle.data.camera`. Example: games/car-demo.
+`vehicle.speed` (m/s), `vehicle.data.camera`. Example: games/car-demo. Make the file from a model
+with `make_vehicle` (it finds the wheel nodes).
 
 ## Buildings
 
@@ -108,7 +109,8 @@ furniture items in `*.furniture.json`). Show one with the framework's `Building`
 (`components/building/building.component.ts`: `export { Building as default } from '@nox/framework';`)
 on an object that renders an empty Group: `{ "type": "building", "properties": { "file": "<name>" } }`.
 It adds the geometry and fixed colliders; doors: `building.nearestDoor(position)`,
-`building.toggleDoor(door)`. Leave drawing walls and placing furniture to the person.
+`building.toggleDoor(door)`. Make the file with `make_building` from rooms as rectangles, and
+catalog items with `make_furniture`.
 
 ## Worlds (terrain, foliage, sky)
 
@@ -118,9 +120,9 @@ framework's `Landscape` and `Sky` components (`components/landscape/landscape.co
 `export { Landscape as default } from '@nox/framework';`, same for `sky`) on one object that renders an
 empty Group: `{ "type": "landscape", "properties": { "file": "<name>" } }` and
 `{ "type": "sky", "properties": { "file": "<name>" } }`. `landscape.heightAt(x, z)` gives the ground
-height; `sky.hour`, `sky.fixed`, `sky.timeScale`, `sky.isNight` control the time of day. You may edit
-the JSON settings (water, atmosphere, clouds, time, foliage rules); leave sculpting, painting and
-placing models to the person.
+height; `sky.hour`, `sky.fixed`, `sky.timeScale`, `sky.isNight` control the time of day. Make and
+change worlds with `make_world` / `edit_world` (they write the binary files too); see them with
+`describe_world`.
 
 ## Scenes
 
@@ -140,18 +142,45 @@ placing models to the person.
 Rotation is in degrees. `folder` is only organization (editor). `children` exist but prefer
 building hierarchies inside an object's `render()`.
 
+## Making what the editors make, in few tokens
+
+These tools write the same files as the editors, validated, and answer with a few lines (what
+they did and what they guessed), so you never read or write whole asset files:
+
+| Need | Tool |
+|---|---|
+| What a game has | `list_assets` (editor files, models, texture sets, sounds), `describe_game` (code) |
+| Understand a model | `inspect_model`: size, bottom center, nodes with centers and sizes, bones, clips |
+| Read part of a file | `read_asset` with a path: `objects[name=Player]`, `wheels[0]`, `terrain.layers` |
+| Change a file | `edit_asset`: `set` / `merge` / `add` / `remove` by path; scenes are checked against the code |
+| A car | `make_vehicle` from a model (wheels from node names, facing, mass, seat, door) |
+| A character | `make_character` from a rigged model and animation files (clips go to slots by name) |
+| Furniture | `make_furniture` from a model (footprint, height, category, light) |
+| A house | `make_building` from rooms as rectangles: walls, doors, windows, furniture, roof |
+| Terrain | `make_world` / `edit_world` steps: hills, sculpt, plateau, road, layers, auto paint, foliage fill, water, sky, time |
+| See a terrain | `describe_world` (`map: true` for a height and layer grid; `points` for ground heights) |
+
+Tips:
+
+- Models and textures can be anywhere: the `make_*` tools copy them into the right folder.
+- Coordinates are meters; north is -Z; a terrain is centered on 0.
+- For a world, shape first (hills, sculpt, plateau, road), then paint (`auto_paint` uses the layer
+  rules), then place foliage (`fill` follows each type's slope and layer rules).
+- Place objects on a terrain at the heights `describe_world` gives for their points.
+- Every tool validates before writing; read its error: it names the path and what is there.
+
 ## Workflow
 
-1. `describe_game` to see the types, components, properties and scenes.
+1. `describe_game` and `list_assets` to see the code and the content.
 2. `create_object` / `create_component` to scaffold files, then edit them with your file tools.
-3. Change scenes with `write_scene` (validated against the code) or let the person use the
-   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle`, `/editor/character`, `/editor/building` and `/editor/world` for vehicles, characters,
-   buildings and terrain).
+3. Make content with the tools above; place it with `edit_asset` on the scene
+   (`{"op": "add", "path": "objects", "value": {…}}`) or `write_scene`.
 4. `check_game`, then `npm run check` at the repository root (types, lint, tests).
+5. The person fine-tunes by eye in the editors (`npm run dev` in the game folder, then `/editor`):
+   scene, vehicle, character, building and world editors open the same files.
 
 ## What people do better in the editors
 
-Placing objects precisely, tuning values by eye, aligning items to hands in animations, setting
-up wheels, doors and seats, drawing walls, sculpting and painting terrain, placing grass and trees.
-Prefer leaving those to the editors (scene, vehicle, character, building and world editors) and
-focus on code, structure and logic.
+Judging by eye: aligning items to hands in animations, keyframes, the exact look of a terrain,
+fine placement of furniture and props. Make a good first version with the tools, say what to
+check, and let the person adjust it in the editors.

@@ -1,5 +1,5 @@
 import type { FloorLevel, Material, Room, Wall } from '@nox/formats';
-import { isDirectXNormal, mapSlotOf, textureSetId } from '@nox/editor-kit';
+import { isDirectXNormal, mapSlotOf, textureSetId } from '@nox/editor-kit/textures';
 
 /** A point on the floor plan: `[x, z]` meters. */
 export type Point = [number, number];
@@ -339,7 +339,7 @@ export function newWallId(levels: readonly FloorLevel[], prefix = 'w'): string {
 
 // --- Texture sets ------------------------------------------------------------------------------------
 
-export { mapSlotOf, type MapSlot } from '@nox/editor-kit';
+export { mapSlotOf, type MapSlot } from '@nox/editor-kit/textures';
 
 /**
  * A material from a set of texture files: each file goes to the map its name says; a file

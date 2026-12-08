@@ -84,6 +84,13 @@ changed scatter lists. Terrain, foliage, water and sky come from the framework (
 editor previews both components. Demo: `games/car-demo/src/game/worlds/demo-world.*`
 (`npm run make-world -w @nox/game-car-demo`). See its README.
 
+## Editor logic shared with the AI tools
+
+`@nox/cli` (the MCP server's `make_*`, `edit_world`… tools) imports editor modules so its files
+match the editors': `@nox/building-editor/plan` and `/presets`, `@nox/world-editor/store`,
+`/actions`, `/brush` and `/presets`, `@nox/editor-kit/textures`. Keep those modules free of DOM and
+WebGL code (they run in Node), and put new rules the tools should share there, not in the UI files.
+
 ## Saving without reloading
 
 `assetEditorPlugin` remembers the files an editor writes and skips Vite's reload for them

@@ -17,7 +17,7 @@ Portuguese; answer in their language, but write English into the repository.)
 ```
 packages/framework/   @nox/framework — TypeScript runtime on three.js (see its CLAUDE.md)
 packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, furniture, world, route
-packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games (used by the MCP server)
+packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games; asset tools (used by the MCP server)
 engine/               visual tools; scene-editor/, vehicle-editor/, character-editor/, building-editor/ and world-editor/ work (see engine/CLAUDE.md)
 templates/game/       template copied by `nox new game`
 games/<name>/         one game per folder (games/car-demo is the example)
@@ -29,7 +29,8 @@ hub/                  (planned) website listing all games
 @nox/formats ──► @nox/framework ──► games/*  ──listed in──► hub (planned)
       │                 │
       ├──► engine/scene-editor, vehicle-editor, character-editor, building-editor, world-editor (Vite plugins in each game)
-      └──► @nox/cli ──► ai/mcp
+      │          │ (DOM-free logic modules: plan, presets, store, actions, brush, textures)
+      └──► @nox/cli ◄┘ ──► ai/mcp
 ```
 
 Packages export their TypeScript sources directly (no build step for libraries). Games use
@@ -39,7 +40,8 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 ## Working here
 
 - Read `ai/mcp/GUIDE.md` for the framework API and workflow; the `nox` MCP tools
-  (`describe_game`, `write_scene`, `check_game`, `create_*`) are faster than reading every file.
+  (`describe_game`, `list_assets`, `inspect_model`, `edit_asset`, `make_*`, `edit_world`,
+  `check_game`) are faster and cheaper than reading or writing whole files.
 - Before committing: `npm run check` (all packages type check, ESLint, Vitest) and
   `npm run nox -- check` (scenes vs code). Verify visual changes in a browser.
 - When a file format changes: update tests, run `npm run schemas`, commit the schemas.
@@ -59,7 +61,8 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 - Object = folder with `<name>.object.ts` (+ optional `.behavior.ts`, `.ui.ts`); Unity-like
   components; JSON scenes with **folders** (no scene hierarchy in the editor).
 - Editors save JSON files in `@nox/formats` formats; runtime reads them via generic components.
-  People do visual/hands-on work in editors; AI writes code (and uses the MCP server).
+  People do visual/hands-on work in editors; AI writes code and makes first versions of assets with
+  the MCP asset tools, which write the same files as the editors with the editors' own logic.
 - Editors are web apps served by the game's own Vite dev server; they save files through a dev-server
   plugin. No desktop app (Electron / "Nox Studio" was dropped by the owner).
 - License: MIT for code, CC BY 4.0 for art and sound (`LICENSE`, `LICENSE-ASSETS.md`).

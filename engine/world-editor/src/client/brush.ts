@@ -641,25 +641,48 @@ export function scatterErase(list: Float32Array, brush: Brush, dt: number, rando
   return removed ? new Float32Array(keep) : list;
 }
 
+/** A rectangle of the terrain, local meters. */
+export interface Area {
+  x0: number;
+  z0: number;
+  x1: number;
+  z1: number;
+}
+
 /**
- * Fills the whole terrain with a type at its density (replacing its instances), following its
- * rules. `limit` caps the number of instances.
+ * Fills the terrain (or `area` of it) with a type at its density, following its rules, and returns
+ * the new instances. `limit` caps their number; `keep` are instances the new ones keep their
+ * spacing from.
  */
-export function scatterFill(context: ScatterContext, limit = 400000): Float32Array {
+export function scatterFill(context: ScatterContext, limit = 400000, area?: Area, keep?: Float32Array): Float32Array {
   const { field, type, random } = context;
-  const target = Math.min(type.density * field.size * field.size, limit);
-  if (target < 1) return new Float32Array(0);
-  // One candidate per cell of a jittered grid sized after the density.
-  const cell = field.size / Math.ceil(Math.sqrt(target));
-  const cells = Math.ceil(field.size / cell);
   const half = field.size / 2;
+  const x0 = Math.max(Math.min(area?.x0 ?? -half, area?.x1 ?? half), -half);
+  const x1 = Math.min(Math.max(area?.x0 ?? -half, area?.x1 ?? half), half);
+  const z0 = Math.max(Math.min(area?.z0 ?? -half, area?.z1 ?? half), -half);
+  const z1 = Math.min(Math.max(area?.z0 ?? -half, area?.z1 ?? half), half);
+  const width = x1 - x0;
+  const depth = z1 - z0;
+  const target = Math.min(type.density * width * depth, limit);
+  if (target < 1 || width <= 0 || depth <= 0) return new Float32Array(0);
+  // One candidate per cell of a jittered grid sized after the density.
+  const cols = Math.ceil(Math.sqrt((target * width) / depth));
+  const cell = width / cols;
+  const rows = Math.ceil(depth / cell);
   const grid = new SpacingGrid(type.spacing);
+  if (keep !== undefined) {
+    for (let at = 0; at < keep.length; at += STRIDE) {
+      const x = keep[at] ?? 0;
+      const z = keep[at + 1] ?? 0;
+      if (x > x0 - type.spacing && x < x1 + type.spacing && z > z0 - type.spacing && z < z1 + type.spacing) grid.add(x, z);
+    }
+  }
   const out: number[] = [];
-  for (let row = 0; row < cells; row++) {
-    for (let col = 0; col < cells; col++) {
-      const x = -half + (col + random()) * cell;
-      const z = -half + (row + random()) * cell;
-      if (!canGrow(context, x, z) || !grid.free(x, z)) continue;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x = x0 + (col + random()) * cell;
+      const z = z0 + (row + random()) * cell;
+      if (z > z1 || !canGrow(context, x, z) || !grid.free(x, z)) continue;
       grid.add(x, z);
       newInstance(context, x, z, out);
     }

@@ -1,4 +1,6 @@
 import { describeIssues } from '@nox/formats';
+import { gameFile, listAssets } from './assets';
+import { describeModel, inspectModel } from './gltf';
 import { Project } from './project';
 
 const HELP = `nox — Nox project tools
@@ -7,6 +9,8 @@ Usage:
   nox games                                 List games
   nox describe <game>                       Object types, components and scenes of a game (JSON)
   nox check [game]                          Validate scenes against the game's code
+  nox assets <game>                         Editor files, models, textures and sounds of a game
+  nox inspect <game> <file>                 Size, nodes, bones and clips of a glTF/GLB model
   nox new game <name>                       Create games/<name> from the template
   nox new object <game> <name> [--no-behavior] [--ui]
   nox new component <game> <name>
@@ -43,6 +47,21 @@ async function run(args: string[]): Promise<number> {
         }
       }
       return failed === 0 ? 0 : 1;
+    }
+
+    case 'assets': {
+      const game = rest[0];
+      if (game === undefined) break;
+      console.log(listAssets(project, game));
+      return 0;
+    }
+
+    case 'inspect': {
+      const [game, file] = rest;
+      if (game === undefined || file === undefined) break;
+      const path = gameFile(project, game, file);
+      console.log(describeModel(inspectModel(path), project.relative(path)));
+      return 0;
     }
 
     case 'new': {

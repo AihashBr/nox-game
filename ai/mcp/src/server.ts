@@ -4,7 +4,22 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { describeIssues, formats, jsonSchema, parseFormat, propertyValue, type FormatName } from '@nox/formats';
-import { Project } from '@nox/cli';
+import {
+  describeModel,
+  describeWorld,
+  editAsset,
+  editWorld,
+  gameFile,
+  inspectModel,
+  listAssets,
+  loadWorldFiles,
+  makeBuilding,
+  makeCharacter,
+  makeFurniture,
+  makeVehicle,
+  Project,
+  readAsset,
+} from '@nox/cli';
 
 const project = new Project();
 const guide = readFileSync(new URL('../GUIDE.md', import.meta.url), 'utf8');
@@ -194,6 +209,242 @@ server.registerTool(
       if (format === undefined) throw new Error('Unknown file type. Expected index.json or *.<format>.json.');
       const result = parseFormat(format, JSON.parse(readFileSync(file, 'utf8')));
       return result.ok ? { valid: true, format, value: result.value } : `Invalid ${format}:\n${describeIssues(result.issues)}`;
+    }),
+);
+
+// --- Assets: what the editors make, in few tokens ------------------------------------------------
+
+const file = z.string().describe('Path relative to the game\'s src/game/, e.g. "vehicles/car.vehicle.json" or "scenes/main/index.json"');
+const point = z.tuple([z.number(), z.number()]);
+
+server.registerTool(
+  'list_assets',
+  {
+    description:
+      'What a game has, folder by folder in a few lines: editor files by format (vehicles, characters, buildings, furniture, worlds), ' +
+      'models (animation-only ones marked), texture sets, sounds, objects, components and scenes. Start here.',
+    inputSchema: { game },
+    annotations: { readOnlyHint: true },
+  },
+  ({ game }) => tool(() => listAssets(project, game)),
+);
+
+server.registerTool(
+  'inspect_model',
+  {
+    description:
+      'Reads a glTF/GLB model without opening it: size in meters (and a hint when it is in centimeters), bottom center, ' +
+      'meshes and triangles, materials, bones, animation clips with durations, and the nodes with their centers and sizes. ' +
+      'Use it to place, scale or configure a model.',
+    inputSchema: { game, file, maxNodes: z.number().int().min(0).max(300).optional().describe('Nodes to list (default 40)') },
+    annotations: { readOnlyHint: true },
+  },
+  ({ game, file, maxNodes }) =>
+    tool(() => {
+      const path = gameFile(project, game, file);
+      return describeModel(inspectModel(path), project.relative(path), maxNodes === undefined ? {} : { maxNodes });
+    }),
+);
+
+server.registerTool(
+  'read_asset',
+  {
+    description:
+      'Returns an editor file (scene, vehicle, character, building, furniture, world, route) or only the part at `path`, ' +
+      'e.g. "wheels[0]", "objects[name=Player]", "floors[0].walls[id=w3]", "terrain.layers". Read only what you need.',
+    inputSchema: { game, file, path: z.string().optional() },
+    annotations: { readOnlyHint: true },
+  },
+  ({ game, file, path }) => tool(() => readAsset(project, game, file, path)),
+);
+
+server.registerTool(
+  'edit_asset',
+  {
+    description:
+      'Changes an editor file by path instead of rewriting it: [{op:"set",path,value}], "merge" (deep merge into an object; null removes a key), ' +
+      '"add" (insert into an array, optional index) or "remove". Paths: dots, [n] (negative from the end), [key=value] to find an item, ' +
+      'e.g. objects[name=Player].position, wheels[position=front-left].radius, floors[0].walls[id=w2].openings, water.level. ' +
+      'The result is validated (scenes also against the game code) and nothing is written on a problem. Returns one line per change.',
+    inputSchema: {
+      game,
+      file,
+      edits: z
+        .array(
+          z.strictObject({
+            op: z.enum(['set', 'merge', 'add', 'remove']),
+            path: z.string(),
+            value: z.unknown().optional(),
+            index: z.number().int().optional(),
+          }),
+        )
+        .min(1),
+    },
+    annotations: { destructiveHint: true },
+  },
+  ({ game, file, edits }) => tool(() => editAsset(project, game, file, edits)),
+);
+
+server.registerTool(
+  'make_vehicle',
+  {
+    description:
+      'Makes vehicles/<name>.vehicle.json from a car model: finds the wheel nodes (wheel/tire/rim names) and which way the car faces, ' +
+      'sets wheel sizes, suspension, mass, body node, camera and (enterable) a driver seat and door. Copies the model in when it is elsewhere. ' +
+      'Returns what it found and guessed.',
+    inputSchema: {
+      game,
+      name,
+      model: z.string().describe('GLB/GLTF path (vehicles/ folder, src/game/, repository root or absolute)'),
+      mass: z.number().gt(0).optional(),
+      maxSpeed: z.number().gt(0).optional().describe('m/s'),
+      drive: z.enum(['front', 'rear', 'all']).optional(),
+      enterable: z.boolean().optional(),
+    },
+  },
+  ({ game, name, ...options }) => tool(() => makeVehicle(project, game, name, { ...options })),
+);
+
+server.registerTool(
+  'make_character',
+  {
+    description:
+      'Makes characters/<name>.character.json from a rigged model and animation files: scale (centimeter models), capsule, and each clip ' +
+      'put in a slot by its name (idle, walk/run/crouch + direction, jump, fall, land, aim, shoot, reload, melee, hit, death, vehicle). ' +
+      '"Rifle …"/"Pistol …" clips go to that weapon set; the rest become custom animations. Copies files in.',
+    inputSchema: {
+      game,
+      name,
+      model: z.string(),
+      animations: z.array(z.string()).optional().describe('Files with clips'),
+      role: z.enum(['player', 'npc']).optional(),
+      slots: z.record(z.string(), z.string()).optional().describe('Explicit slots, e.g. {"jump": "anims.glb#Jump_Start", "rifle/aim": "aim.glb"}'),
+    },
+  },
+  ({ game, name, model, animations, role, slots }) =>
+    tool(() =>
+      makeCharacter(project, game, name, {
+        model,
+        ...(animations === undefined ? {} : { animations }),
+        ...(role === undefined ? {} : { role }),
+        ...(slots === undefined ? {} : { slots }),
+      }),
+    ),
+);
+
+server.registerTool(
+  'make_furniture',
+  {
+    description:
+      'Makes buildings/<name>.furniture.json (a catalog item for buildings) from a model: footprint and height from its size, model moved ' +
+      'so its bottom center is the origin, category and placement guessed from the name (or given), a light for lamps.',
+    inputSchema: {
+      game,
+      name,
+      model: z.string(),
+      label: z.string().optional(),
+      category: z.enum(['seating', 'surfaces', 'beds', 'storage', 'kitchen', 'bathroom', 'lighting', 'electronics', 'decor', 'plants', 'outdoor', 'misc']).optional(),
+      placement: z.enum(['floor', 'wall', 'surface', 'ceiling']).optional(),
+      light: z.boolean().optional(),
+      collision: z.boolean().optional(),
+    },
+  },
+  ({ game, name, model, label, category, placement, light, collision }) =>
+    tool(() =>
+      makeFurniture(project, game, name, {
+        model,
+        ...(label === undefined ? {} : { label }),
+        ...(category === undefined ? {} : { category }),
+        ...(placement === undefined ? {} : { placement }),
+        ...(light === undefined ? {} : { light }),
+        ...(collision === undefined ? {} : { collision }),
+      }),
+    ),
+);
+
+server.registerTool(
+  'make_building',
+  {
+    description:
+      'Makes buildings/<name>.building.json from a short plan. Each floor lists rooms as rectangles {name, rect:[x0,z0,x1,z1]} ' +
+      '(wall center lines, meters; north = -z). Shared walls are made once, outer walls thicker; rooms as the editor finds them. ' +
+      'Doors: [{between:["Hall","Kitchen"]}, {between:["Hall","outside"], side:"south"}]; left out, each room gets a door to a neighbor ' +
+      'and the first room a front door. Windows on outer walls by length (room windows:"none" or sides). Furniture: ' +
+      '[{item:"sofa", room:"Living", against:"west", along:0.5}] (items from buildings/*.furniture.json). Roof over the top floor ' +
+      '({type:"gable"|"hip"|"flat"|"shed", pitch} or "none"). Materials: ids exterior, interior, floor, ceiling, roof, frame, foundation; ' +
+      'a value is a texture set in buildings/ ("brick") or a material object ({color:"#..."}). Room "floor"/"walls" pick material ids.',
+    inputSchema: { game, name, plan: z.record(z.string(), z.unknown()).describe('{floors:[{rooms,doors?,stairs?,furniture?,height?}], roof?, materials?, label?, foundation?, interior?}') },
+  },
+  ({ game, name, plan }) => tool(() => makeBuilding(project, game, name, plan)),
+);
+
+const worldOps = z
+  .array(z.record(z.string(), z.unknown()))
+  .describe(
+    'Steps in order. Shape first, then paint, then foliage. Points [x,z] in meters, terrain centered on 0, north = -z. ' +
+      '{op:"terrain",size?,resolution?(65|129|257|513|1025)} · {op:"hills",height,scale?,seed?,add?} · {op:"flatten",height?} · ' +
+      '{op:"sculpt",mode:"raise"|"lower"|"smooth"|"flatten"|"noise"|"erode",at,radius,strength?,seconds?,target?} · ' +
+      '{op:"plateau",rect:[x0,z0,x1,z1],height?,blend?} (flat ground for towns, buildings) · ' +
+      '{op:"road",points:[[x,z],…],width?,layer?,flatten?,blend?,clear?} (levels the ground along it, paints a layer, removes foliage) · ' +
+      '{op:"layer",id,name?,textures?:"grass" (set in worlds/) or [files],color?,size?(tiling m),roughness?,auto?:{slope?:[min,max],height?:[min,max]}} ' +
+      '(the first layer is the base) · {op:"auto_paint"} (layers with auto rules, later on top) · {op:"paint",layer,at,radius,strength?} · ' +
+      '{op:"foliage",id,model?,name?,density?,spacing?,maxSlope?,layers?,scale?,…} (settings guessed from the model: grass, tree, bush, rock) · ' +
+      '{op:"fill",foliage,rect?,seed?} (places a type at its density by its rules) · {op:"scatter",foliage,at,radius} · ' +
+      '{op:"clear",foliage|"all",rect?|at+radius?} · {op:"remove_foliage",foliage} · {op:"water",enabled?,level?,color?…} · ' +
+      '{op:"atmosphere",fog?,turbidity?,…} · {op:"clouds",enabled?,coverage?,…} · {op:"time",hour?,fixed?,dayMinutes?,…}',
+  );
+
+server.registerTool(
+  'make_world',
+  {
+    description:
+      'Makes worlds/<name>.world.json with its heightmap, splat maps and scatter file, running the steps (see edit_world) on a flat ' +
+      'terrain. Without layer steps it gets one green "ground" layer. Returns a summary; use the "landscape" and "sky" components ' +
+      '({file: name}) on a scene object to show it.',
+    inputSchema: {
+      game,
+      name,
+      size: z.number().gt(0).optional().describe('meters, default 512'),
+      resolution: z.number().optional().describe('default 257'),
+      label: z.string().optional(),
+      ops: z.array(z.record(z.string(), z.unknown())).describe('Steps, as in edit_world'),
+    },
+  },
+  ({ game, name, size, resolution, label, ops }) =>
+    tool(() =>
+      editWorld(project, game, name, ops, {
+        ...(size === undefined ? {} : { size }),
+        ...(resolution === undefined ? {} : { resolution }),
+        ...(label === undefined ? {} : { label }),
+      }),
+    ),
+);
+
+server.registerTool(
+  'edit_world',
+  {
+    description: 'Runs steps on an existing world (terrain, layers, foliage, water, sky) and saves it; nothing is saved if a step fails.',
+    inputSchema: { game, name, ops: worldOps },
+  },
+  ({ game, name, ops }) => tool(() => editWorld(project, game, name, ops)),
+);
+
+server.registerTool(
+  'describe_world',
+  {
+    description:
+      'A world in text: size, height range, layers with their share and rules, foliage counts, water and sky; with map:true a grid of ' +
+      'heights and of the strongest layer (cells×cells); with points, the ground height at each [x,z] (to place objects on the terrain).',
+    inputSchema: { game, name, map: z.boolean().optional(), cells: z.number().int().min(4).max(32).optional(), points: z.array(point).optional() },
+    annotations: { readOnlyHint: true },
+  },
+  ({ game, name, map, cells, points }) =>
+    tool(() => {
+      const store = loadWorldFiles(project, game, name);
+      const text = describeWorld(store, { map: map ?? false, ...(cells === undefined ? {} : { cells }) });
+      if (points === undefined || points.length === 0) return text;
+      const heights = points.map(([x, z]) => `[${x}, ${z}] → ${Math.round(store.field.heightAt(x, z) * 100) / 100}`);
+      return `${text}\nground heights: ${heights.join('; ')}`;
     }),
 );
 

@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
     "./base.css": "./src/base.css",
-    "./plugin": "./src/plugin.ts"
+    "./plugin": "./src/plugin.ts",
+    "./textures": "./src/textures.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
