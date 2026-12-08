@@ -1,8 +1,10 @@
+import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Collider, RigidBody as RapierBody } from '@dimforge/rapier3d-compat';
-import type { Building as BuildingData } from '@nox/formats';
+import type { Building as BuildingData, ColliderShapeData, Furniture } from '@nox/formats';
 import { MathUtils, Matrix4, Mesh, Quaternion, Vector3, type BufferGeometry } from 'three';
-import { BuildingKit, type BuildingDoor, type BuildingModel } from './building-model';
+import { BuildingKit, furnitureOf, type BuildingDoor, type BuildingModel } from './building-model';
 import { Component } from './component';
+import type { InteractionHandle } from './interactions';
 
 /** How far a door turns when open, degrees. */
 const OPEN_ANGLE = 95;
@@ -22,8 +24,9 @@ export interface DoorState {
 /**
  * A house or building made with the building editor (`src/game/buildings/<file>.building.json`):
  * walls, doors, windows, rooms, stairs, roofs and furniture (with lamps), plus fixed colliders
- * (walls, floors, stairs, roofs, furniture boxes and closed doors). Add it to an object that is a
- * direct child of the scene and renders an empty group.
+ * (walls, floors, stairs, roofs, the furniture's collision shapes and closed doors) and the
+ * furniture's interaction zones (see `game.interactions`). Add it to an object that is a direct
+ * child of the scene and renders an empty group.
  *
  * - `file`: the building's name (`"house"` for `house.building.json`).
  * - `collisions`: build the colliders (needs `game.physics`).
@@ -42,6 +45,7 @@ export class Building extends Component {
   private built: BuildingModel | null = null;
   private body: RapierBody | null = null;
   private readonly states: DoorState[] = [];
+  private readonly zones: InteractionHandle[] = [];
 
   /** The building's model (`null` before `start()`). */
   get model(): BuildingModel | null {
@@ -96,6 +100,18 @@ export class Building extends Component {
     this.built = model;
     if (this.properties.collisions) this.buildColliders(model);
     else for (const door of model.doors) this.states.push({ door, open: false, amount: 0, collider: null });
+    for (const level of model.levels) {
+      for (const holder of level.furniture) {
+        const data = furnitureOf(holder);
+        if (data === null) continue;
+        for (const zone of data.interactions) this.zones.push(this.game.interactions.add(zone, holder, { object: this.object, item: holder.name }));
+      }
+    }
+  }
+
+  /** Interaction zones of the furniture (see `game.interactions`). */
+  get interactionZones(): readonly InteractionHandle[] {
+    return this.zones;
   }
 
   override update(dt: number): void {
@@ -111,13 +127,15 @@ export class Building extends Component {
   }
 
   override end(): void {
+    for (const zone of this.zones) this.game.interactions.remove(zone);
+    this.zones.length = 0;
     if (this.body !== null) this.game.physics.remove(this.body);
     this.body = null;
     this.built?.dispose();
     this.built = null;
   }
 
-  /** One fixed body: triangle meshes for the structure, boxes for furniture and doors. */
+  /** One fixed body: triangle meshes for the structure, the furniture's shapes, boxes for doors. */
   private buildColliders(model: BuildingModel): void {
     const { rapier, world } = this.game.physics;
     const node = this.node;
@@ -141,18 +159,17 @@ export class Building extends Component {
     const position = new Vector3();
     const rotation = new Quaternion();
     const scale = new Vector3();
+    const turn = new Quaternion();
     for (const level of model.levels) {
       for (const holder of level.furniture) {
-        const data: unknown = holder.userData['furniture'];
-        if (typeof data !== 'object' || data === null || !('collision' in data) || data.collision !== true || !('footprint' in data) || !('height' in data)) continue;
-        const [width, depth] = data.footprint as [number, number];
-        const height = data.height as number;
+        const data = furnitureOf(holder);
+        if (data === null || !data.collision) continue;
         relative.multiplyMatrices(toNode, holder.matrixWorld).decompose(position, rotation, scale);
-        const offset = new Vector3(0, height / 2, 0).applyQuaternion(rotation).add(position);
-        world.createCollider(
-          rapier.ColliderDesc.cuboid(width / 2, height / 2, depth / 2).setTranslation(offset.x, offset.y, offset.z).setRotation(rotation),
-          body,
-        );
+        for (const shape of furnitureColliders(data)) {
+          const offset = new Vector3(...shape.position).applyQuaternion(rotation).add(position);
+          const angle = turn.setFromAxisAngle(new Vector3(0, 1, 0), MathUtils.degToRad(shape.rotation)).premultiply(rotation);
+          world.createCollider(colliderDesc(rapier, shape).setTranslation(offset.x, offset.y, offset.z).setRotation(angle), body);
+        }
       }
     }
 
@@ -182,4 +199,27 @@ function positionsIn(geometry: BufferGeometry, matrix: Matrix4): Float32Array {
     result[i * 3 + 2] = point.z;
   }
   return result;
+}
+
+/** The collision shapes of a furniture item: its own, or one box of footprint × height. */
+export function furnitureColliders(data: Pick<Furniture, 'colliders' | 'footprint' | 'height'>): ColliderShapeData[] {
+  if (data.colliders.length > 0) return data.colliders;
+  const [width, depth] = data.footprint;
+  return [{ shape: 'box', position: [0, data.height / 2, 0], size: [width, data.height, depth], rotation: 0 }];
+}
+
+/** A Rapier collider for a shape (centered at its origin, upright). */
+export function colliderDesc(rapier: typeof RAPIER, shape: ColliderShapeData): RAPIER.ColliderDesc {
+  const [x, y, z] = shape.size;
+  const radius = Math.max(x / 2, 0.005);
+  switch (shape.shape) {
+    case 'cylinder':
+      return rapier.ColliderDesc.cylinder(Math.max(y / 2, 0.005), radius);
+    case 'sphere':
+      return rapier.ColliderDesc.ball(radius);
+    case 'capsule':
+      return rapier.ColliderDesc.capsule(Math.max(y / 2 - radius, 0.005), radius);
+    default:
+      return rapier.ColliderDesc.cuboid(Math.max(x / 2, 0.005), Math.max(y / 2, 0.005), Math.max(z / 2, 0.005));
+  }
 }

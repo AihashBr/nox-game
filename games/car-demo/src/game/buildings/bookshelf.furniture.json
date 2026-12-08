@@ -11,5 +11,21 @@
   "modelRotation": [0, 0, 0],
   "scale": 1,
   "collision": true,
+  "colliders": [],
+  "interactions": [
+    {
+      "id": "read",
+      "action": "read",
+      "label": "Read",
+      "shape": "box",
+      "position": [0, 0, 0.61],
+      "size": [1, 2, 0.9],
+      "rotation": 0,
+      "trigger": "press",
+      "facing": 90,
+      "priority": 0,
+      "data": { "book": "A Field Guide to Clouds" }
+    }
+  ],
   "description": "Open shelves with books."
 }

@@ -28,6 +28,7 @@ configurable components, so nothing generated has to be edited by hand.
 | Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (attachments and keyframes included) | `*.character.json` | `character` / `npc` components (planned) |
 | Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `Vehicle` component (framework) |
 | Building editor | [`building-editor/`](building-editor/README.md) | ✅ working (interiors, furniture, PBR materials) | `*.building.json`, `*.furniture.json` | `Building` component (framework) |
+| Furniture editor | [`furniture-editor/`](furniture-editor/README.md) | ✅ working (solid shapes, interaction areas, anchors, test player) | `*.furniture.json` | `Building` component, `game.interactions` (framework) |
 | World editor | [`world-editor/`](world-editor/README.md) | ✅ working (sculpt, paint, model brush, water, sky, clouds, day/night) | `*.world.json` + `.r16`, splat PNGs, `.scatter.bin` | `Landscape` and `Sky` components (framework) |
 
 ## Architecture
@@ -123,6 +124,16 @@ Build-mode style editing of houses and buildings, with or without an interior:
 - At runtime the framework's `Building` component builds the same geometry (shared `BuildingKit`)
   with colliders and doors that open. Details in [`building-editor/README.md`](building-editor/README.md).
 
+## Furniture editor (working)
+
+Format: `furniture` (`*.furniture.json`), the building editor's catalog items. Edits what is hard
+to type: the item fitted to its model, its solid shapes (boxes, cylinders, spheres, capsules, one
+per model part if wanted) and its interaction areas (box or round, presets in front / around /
+seat / bed / walk-in, anchors where a character sits or lies, values for the script), with a pink
+test player that shows which area the interact key would use. The logic lives in scripts
+(`src/game/interactions/<action>.interaction.ts`), one per action, run by the framework's
+`game.interactions`. Details in [`furniture-editor/README.md`](furniture-editor/README.md).
+
 ## World editor (working)
 
 Format: `world` (`*.world.json`) in `@nox/formats`, with a 16-bit heightmap (`.r16`), splat map
@@ -164,4 +175,5 @@ editor.
    undo/redo, and at runtime seats / doors / enter-exit, engine sound, deformation.
 4. ✅ Character editor (T-pose model, animation slots, weapon animation sets, attachments, timeline with keyframes for items, bones and the model, movement, camera, NPC). Still missing: test mode, undo/redo, the runtime `character` / `npc` components (they should use `resolveAnimation`, `sampleKeyframes` and `attachmentVisible` from `@nox/formats`, like the editor), routes in the scene editor.
 5. ✅ Building editor and the runtime `Building` component. Still missing: wall decorations (paintings, curtains), terrain-following foundations, doors opened by a character.
-6. ✅ World editor and the runtime `Landscape` and `Sky` components. Still missing: splines (roads, rivers), terrain holes, tiled streaming, foliage LODs, weather.
+6. ✅ World editor and the runtime `Landscape` and `Sky` components (configurable water and volumetric clouds: quality levels, realistic or stylized). Still missing: splines (roads, rivers), terrain holes, tiled streaming, foliage LODs, weather.
+7. ✅ Furniture editor and the runtime interactions (`game.interactions`, `Interactable`, interaction scripts). Still missing: a walking character to use seats and beds (anchors), interaction animations.

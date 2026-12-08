@@ -234,6 +234,35 @@ describe('furniture format', () => {
     if (!result.ok) return;
     expect(result.value.light?.distance).toBe(6);
     expect(result.value.placement).toBe('floor');
+    expect(result.value.colliders).toEqual([]);
+    expect(result.value.interactions).toEqual([]);
+  });
+
+  it('fills in colliders and interaction zones, and checks their ids and actions', () => {
+    const base = { format: 'nox.furniture', version: 1, name: 'Shelf', model: 'shelf.glb' };
+    const good = parseFormat('furniture', {
+      ...base,
+      colliders: [{ shape: 'cylinder', size: [0.6, 1, 0] }],
+      interactions: [{ id: 'read', action: 'read-book', label: 'Read', shape: 'round', anchor: { position: [0, 0, 0.6] }, data: { book: 'diary' } }],
+    });
+    expect(good.ok).toBe(true);
+    if (!good.ok) return;
+    expect(good.value.colliders[0]?.position).toEqual([0, 0.5, 0]);
+    const zone = good.value.interactions[0];
+    expect(zone?.trigger).toBe('press');
+    expect(zone?.facing).toBe(180);
+    expect(zone?.anchor?.rotation).toBe(0);
+
+    const bad = parseFormat('furniture', {
+      ...base,
+      interactions: [
+        { id: 'use', action: 'Read Book' },
+        { id: 'use', action: 'sit' },
+      ],
+    });
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    expect(bad.issues.map((issue) => issue.path).sort()).toEqual(['interactions[0].action', 'interactions[1].id']);
   });
 });
 

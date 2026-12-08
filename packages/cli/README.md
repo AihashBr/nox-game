@@ -28,13 +28,16 @@ src/edit.ts            applyEdits: set / merge / add / remove by path (objects[n
 src/assets.ts          listAssets, readAsset, editAsset (validated), writeAsset, importFile
 src/make-vehicle.ts    makeVehicle: wheels found by node name, facing, mass, seat and door
 src/make-character.ts  makeCharacter: clips put in animation slots by name (slotFor)
-src/make-furniture.ts  makeFurniture: footprint, height, category and light from a model
+src/make-furniture.ts  makeFurniture: footprint, height, category, light, solid shapes and interaction
+                       areas from a model; addFurnitureZones (presets of the furniture editor)
 src/make-building.ts   makeBuilding: rooms as rectangles → walls, rooms, doors, windows, roof (zod plan)
-src/make-world.ts      editWorld / describeWorld: terrain steps (zod), reading and writing the binary files
+src/make-world.ts      editWorld / describeWorld: terrain steps (zod), water and sky presets, reading and
+                       writing the binary files
 src/png.ts             8-bit PNG reading and writing (splat maps)
 ```
 
 They reuse the editors' code instead of copying it: the building editor's room detection
-(`@nox/building-editor/plan`) and category guess (`/presets`), the world editor's store, actions
+(`@nox/building-editor/plan`) and category guess (`/presets`), the furniture editor's shapes and
+zone presets (`@nox/furniture-editor/shapes`), the world editor's store, actions
 and brushes (`@nox/world-editor/store`, `/actions`, `/brush`, `/presets`), and editor-kit's
 texture-set names (`@nox/editor-kit/textures`). Those modules have no DOM code, so they run in Node.

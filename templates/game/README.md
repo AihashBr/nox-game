@@ -12,6 +12,9 @@ Your game lives in `src/game/`:
 - `objects/<name>/` — `<name>.object.ts` (properties + 3D), `<name>.behavior.ts` (code), `<name>.ui.ts` (HTML)
 - `components/<name>/<name>.component.ts` — reusable data + logic attached to objects
 - `scenes/<name>/index.json` — what each scene contains (edit it with the scene editor)
+- `interactions/<action>.interaction.ts` — what happens when the player uses an interaction area
+  (the `interactable` component, or furniture areas from the furniture editor). The example
+  `hello` area is on the ground, 4 m to the right of the player: walk there and press E.
 
 Create files from the repository root:
 

@@ -5,6 +5,7 @@ import type { ComponentClass } from './component';
 import { Controls } from './controls';
 import type { GameObject, GameObjectClass } from './game-object';
 import { Input } from './input';
+import { Interactions } from './interactions';
 import { Physics } from './physics';
 import type { PropertyValue, Vector3Tuple } from './properties';
 import { Registry } from './registry';
@@ -62,6 +63,11 @@ export class Game {
   /** The physics simulation. Add `RigidBody` components to objects to use it. */
   readonly physics: Physics;
   readonly world: World;
+  /**
+   * Interaction zones (furniture made in the furniture editor, `Interactable` components): set
+   * `game.interactions.actor` to the player's object. See {@link Interactions}.
+   */
+  readonly interactions: Interactions;
 
   private readonly uiLayer: HTMLDivElement;
   private readonly resizeObserver: ResizeObserver;
@@ -94,6 +100,7 @@ export class Game {
     this.assets.setFiles(registry.files);
     this.input = new Input(window);
     this.controls = new Controls({ input: this.input, target: window, container });
+    this.interactions = new Interactions(this, this.uiLayer, registry.interactionScripts);
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -203,6 +210,7 @@ export class Game {
   dispose(): void {
     this.stop();
     this.world.clear();
+    this.interactions.dispose();
     this.controls.dispose();
     this.input.dispose();
     this.physics.dispose();
@@ -220,6 +228,7 @@ export class Game {
     this.controls.update(dt);
     this.world.startNewObjects();
     this.world.update(dt);
+    this.interactions.update(dt);
     this.physics.step(dt);
     this.updateUIs(dt);
     this.world.flushDestroyed();

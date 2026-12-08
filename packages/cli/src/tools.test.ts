@@ -8,7 +8,7 @@ import { applyEdits, parsePath } from './edit';
 import { inspectModel } from './gltf';
 import { makeBuilding } from './make-building';
 import { makeCharacter, slotFor } from './make-character';
-import { makeFurniture } from './make-furniture';
+import { addFurnitureZones, makeFurniture } from './make-furniture';
 import { makeVehicle } from './make-vehicle';
 import { describeWorld, editWorld, loadWorldFiles } from './make-world';
 import { decodePng, encodePng } from './png';
@@ -127,6 +127,18 @@ describe('making editor files', () => {
     expect(parsed.ok && parsed.value.category).toBe('seating');
   });
 
+  it('adds interaction areas and solid shapes to furniture', async () => {
+    const text = await makeFurniture(project, 'test', 'reading-sofa', { model: 'sofa.glb', zones: 'auto', colliders: 'round' });
+    expect(text).toContain('interactions/sit.interaction.ts');
+    await addFurnitureZones(project, 'test', 'reading-sofa', [{ preset: 'front', action: 'read', label: 'Read', data: { book: 'diary' } }]);
+    const parsed = parseFormat('furniture', json('buildings/reading-sofa.furniture.json'));
+    if (!parsed.ok) throw new Error('invalid furniture');
+    expect(parsed.value.colliders[0]?.shape).toBe('cylinder');
+    expect(parsed.value.interactions.map((zone) => zone.id)).toEqual(['sit', 'read']);
+    expect(parsed.value.interactions[0]?.anchor?.position[1]).toBeGreaterThan(0.2);
+    expect(parsed.value.interactions[1]?.data['book']).toBe('diary');
+  });
+
   it('makes a building from rooms, with shared walls, doors, windows and a roof', async () => {
     const text = await makeBuilding(project, 'test', 'house', {
       materials: { exterior: 'brick' },
@@ -173,7 +185,8 @@ describe('making editor files', () => {
         { op: 'layer', id: 'rock', color: '#777777', auto: { slope: [15, 90] } },
         { op: 'auto_paint' },
         { op: 'plateau', rect: [-10, -10, 10, 10], height: 5 },
-        { op: 'water', enabled: true, level: 1 },
+        { op: 'water', enabled: true, level: 1, preset: 'sea', waveHeight: 0.5 },
+        { op: 'sky', preset: 'overcast' },
       ],
       { size: 128, resolution: 65 },
     );
@@ -182,6 +195,8 @@ describe('making editor files', () => {
     const world = loadWorldFiles(project, 'test', 'land');
     expect(world.field.heightAt(0, 0)).toBeCloseTo(5, 1);
     expect(world.world.terrain.layers.map((layer) => layer.id)).toEqual(['grass', 'rock']);
+    expect(world.world.water).toMatchObject({ level: 1, waveLength: 20, waveHeight: 0.5 });
+    expect(world.world.clouds.coverage).toBeGreaterThan(0.7);
     expect(describeWorld(world, { map: true, cells: 4 })).toMatch(/strongest layer per cell \(A = grass, B = rock\)/);
     await expect(editWorld(project, 'test', 'land', [{ op: 'sculpt', mode: 'raise', at: [0, 0] }])).rejects.toThrow(/radius/);
   });

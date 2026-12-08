@@ -75,7 +75,7 @@ export class Landscape extends Component {
 
   override update(dt: number): void {
     const sky = this.object.components.find((component): component is Sky => component instanceof Sky);
-    this.built?.update(dt, this.game.camera, sky?.system?.horizon);
+    this.built?.update(dt, this.game.camera, sky?.system);
   }
 
   override end(): void {

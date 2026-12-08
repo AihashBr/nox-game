@@ -60,6 +60,8 @@ furniture…** takes a `.glb` / `.gltf` model, measures it and guesses the categ
 category, placement (floor, wall, surface, ceiling), footprint and height, model offset, rotation
 and scale, collision, and an optional **light** (color, intensity, distance, offset, shadows) for
 lamps. ⚙ on a card edits the item; changes save by themselves. Placed furniture can be tinted.
+Solid shapes that follow the model and interaction areas (sit, read, open…) are edited in the
+[furniture editor](../furniture-editor/README.md) (`/editor/furniture`).
 
 ## At runtime
 

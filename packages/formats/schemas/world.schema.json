@@ -355,29 +355,132 @@
           "description": "Height of the water surface, meters.",
           "type": "number"
         },
+        "style": {
+          "default": "realistic",
+          "type": "string",
+          "enum": [
+            "realistic",
+            "stylized"
+          ]
+        },
+        "quality": {
+          "default": "medium",
+          "description": "low: flat surface, sky colors. medium: moving waves, reflected sky and clouds, caustics. high: also mirror reflections of the world and refraction (draws the scene twice more). ultra: all at full resolution.",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "ultra"
+          ]
+        },
         "color": {
           "default": "#2a6f86",
+          "description": "Color of shallow water.",
           "type": "string",
-          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
-          "description": "Hex color, e.g. \"#ff8800\"."
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
         },
         "deepColor": {
           "default": "#0d2f40",
+          "description": "Color of deep water.",
           "type": "string",
-          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
-          "description": "Hex color, e.g. \"#ff8800\"."
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
         },
         "opacity": {
-          "default": 0.82,
+          "default": 0.35,
+          "description": "How much shallow water hides what is under it (deep water always does).",
           "type": "number",
           "minimum": 0,
           "maximum": 1
         },
+        "clarity": {
+          "default": 3,
+          "description": "Meters you can see into the water before it takes the deep color.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "waves": {
           "default": 1,
-          "description": "Size of the ripples.",
+          "description": "Size of the small ripples.",
           "type": "number",
           "minimum": 0
+        },
+        "waveHeight": {
+          "default": 0.15,
+          "description": "Height of the big waves, meters (lake ~0.1, sea ~0.8, storm ~2.5).",
+          "type": "number",
+          "minimum": 0
+        },
+        "waveLength": {
+          "default": 8,
+          "description": "Distance between big waves, meters.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "choppiness": {
+          "default": 0.5,
+          "description": "0 = round swells, 1 = sharp crests.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "windDirection": {
+          "default": 30,
+          "description": "Direction the waves travel, degrees, 0 = towards -Z.",
+          "type": "number"
+        },
+        "speed": {
+          "default": 1,
+          "description": "Multiplies the speed of waves and ripples.",
+          "type": "number",
+          "minimum": 0
+        },
+        "reflections": {
+          "default": 1,
+          "description": "Strength of the reflections of the sky (and the world, from quality high).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "refraction": {
+          "default": 0.5,
+          "description": "How much the waves bend the view of what is under the water.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "specular": {
+          "default": 1,
+          "description": "Brightness of the sun glints.",
+          "type": "number",
+          "minimum": 0
+        },
+        "foam": {
+          "default": 0.5,
+          "description": "Foam at the shores and on wave crests.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "foamColor": {
+          "default": "#f4f8fa",
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+          "description": "Hex color, e.g. \"#ff8800\"."
+        },
+        "caustics": {
+          "default": 0.4,
+          "description": "Dancing light on the ground under shallow water (from quality medium).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bands": {
+          "default": 4,
+          "description": "stylized: number of color bands from shallow to deep.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8
         }
       },
       "additionalProperties": false
@@ -386,6 +489,15 @@
       "default": {},
       "type": "object",
       "properties": {
+        "style": {
+          "default": "realistic",
+          "description": "stylized: the sky in smooth color bands, a bigger sun with a clean edge.",
+          "type": "string",
+          "enum": [
+            "realistic",
+            "stylized"
+          ]
+        },
         "turbidity": {
           "default": 3,
           "description": "Haze: 2 = clear mountain air, 10 = hazy summer day.",
@@ -417,6 +529,20 @@
           "default": 1,
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "saturation": {
+          "default": 1,
+          "description": "Color strength of the sky (1 = natural).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "bands": {
+          "default": 0,
+          "description": "stylized: color bands from the horizon up (0 = a smooth gradient).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
         },
         "sunSize": {
           "default": 1,
@@ -464,6 +590,32 @@
           "default": true,
           "type": "boolean"
         },
+        "style": {
+          "default": "realistic",
+          "description": "stylized: shading in flat bands with a bright rim (cartoon clouds).",
+          "type": "string",
+          "enum": [
+            "realistic",
+            "stylized"
+          ]
+        },
+        "quality": {
+          "default": "medium",
+          "description": "Ray-marching steps, light bounces and resolution of the clouds (cost on the GPU).",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "ultra"
+          ]
+        },
+        "resolution": {
+          "description": "Draws the clouds at this fraction of the screen resolution (cheaper); the quality decides when not set.",
+          "type": "number",
+          "minimum": 0.25,
+          "maximum": 1
+        },
         "coverage": {
           "default": 0.45,
           "description": "How much of the sky is cloudy.",
@@ -484,7 +636,7 @@
         },
         "thickness": {
           "default": 1400,
-          "description": "Height of the cloud layer, meters.",
+          "description": "Height of the cloud layer, meters (tall = towering cumulus).",
           "type": "number",
           "exclusiveMinimum": 0
         },
@@ -496,7 +648,47 @@
         },
         "detail": {
           "default": 0.35,
-          "description": "Erosion of the edges by small-scale noise.",
+          "description": "Erosion of the edges by small-scale noise (wispy edges).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "anvil": {
+          "default": 0,
+          "description": "Tops spread out like storm clouds.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "absorption": {
+          "default": 1,
+          "description": "How dark the cloud bellies get (higher = darker, stormier).",
+          "type": "number",
+          "minimum": 0
+        },
+        "silverLining": {
+          "default": 0.6,
+          "description": "Bright edges when looking towards the sun.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ambient": {
+          "default": 1,
+          "description": "Sky light filling the shaded sides.",
+          "type": "number",
+          "minimum": 0
+        },
+        "shadows": {
+          "default": 0.6,
+          "description": "How much a cloud passing over the sun darkens the world.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cirrus": {
+          "default": 0.25,
+          "description": "Thin, high wispy clouds above the main layer.",
           "type": "number",
           "minimum": 0,
           "maximum": 1
@@ -518,15 +710,18 @@
           "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
           "description": "Hex color, e.g. \"#ff8800\"."
         },
-        "quality": {
-          "default": "medium",
-          "description": "Ray-marching steps (cost on the GPU).",
+        "shadowColor": {
+          "default": "#8a9bb4",
+          "description": "stylized: color of the shaded sides.",
           "type": "string",
-          "enum": [
-            "low",
-            "medium",
-            "high"
-          ]
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
+        },
+        "bands": {
+          "default": 3,
+          "description": "stylized: number of light bands.",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 6
         }
       },
       "additionalProperties": false

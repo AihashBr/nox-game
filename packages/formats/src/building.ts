@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { assetHeader, assetPath, color, vec2, vec3 } from './common';
+import { checkZoneIds, colliderShape, interactionZone } from './interaction';
 
 /**
  * A PBR material (metallic-roughness, like glTF). Texture paths are relative to the building file.
@@ -211,7 +212,13 @@ export const furniture = z
     modelOffset: vec3.default([0, 0, 0]).meta({ description: 'Moves the model so its bottom center is at the origin and its front faces +Z.' }),
     modelRotation: vec3.default([0, 0, 0]).meta({ description: 'Degrees.' }),
     scale: z.number().gt(0).default(1),
-    collision: z.boolean().default(true).meta({ description: 'Solid at runtime (a box of footprint × height).' }),
+    collision: z.boolean().default(true).meta({ description: 'Solid at runtime: the colliders, or a box of footprint × height when there are none.' }),
+    colliders: z.array(colliderShape).default([]).meta({
+      description: 'Solid shapes (boxes, cylinders, spheres, capsules) that follow the model, e.g. a table top and its legs. Empty: one box of footprint × height.',
+    }),
+    interactions: z.array(interactionZone).default([]).meta({
+      description: 'Areas where the player can use the item (read a book, sit down): each runs a script from src/game/interactions/.',
+    }),
     light: z
       .strictObject({
         color: color.default('#ffd9a0'),
@@ -224,5 +231,6 @@ export const furniture = z
       .meta({ description: 'Lamps: a point light.' }),
     description: z.string().default(''),
   })
+  .superRefine((value, context) => checkZoneIds(value.interactions, context, ['interactions']))
   .meta({ title: 'Nox furniture', description: 'A catalog item for buildings: furniture, lamps, decoration.' });
 export type Furniture = z.infer<typeof furniture>;

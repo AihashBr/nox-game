@@ -1,0 +1,22 @@
+{
+  "name": "@nox/furniture-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Furniture editor for Nox games: model placement, collision shapes and interaction zones of catalog items.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/plugin.ts",
+    "./shapes": "./src/shapes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/building-editor": "*",
+    "@nox/editor-kit": "*",
+    "@nox/formats": "*",
+    "@nox/framework": "*",
+    "three": "^0.187.0"
+  }
+}

@@ -1,7 +1,8 @@
 import type { World } from '@nox/formats';
-import { Group, Mesh, type Camera, type Color, type Object3D } from 'three';
+import { Group, Mesh, type Camera, type Object3D } from 'three';
 import type { Assets } from './assets';
 import { decodeScatter, FoliageRenderer } from './foliage';
+import type { SkySystem } from './sky';
 import {
   decodeHeights,
   Heightfield,
@@ -31,8 +32,8 @@ export interface LandscapeModel {
   readonly water: WaterSurface;
   /** Resolves when every foliage model is loaded and placed. */
   readonly foliageReady: Promise<void>;
-  /** Culls foliage, moves water and wind. `sky`: the horizon color for the water. */
-  update(dt: number, camera: Camera, sky?: Color): void;
+  /** Culls foliage, moves water and wind. `sky`: the sky the water reflects and is lit by. */
+  update(dt: number, camera: Camera, sky?: SkySystem | null): void;
   dispose(): void;
 }
 
@@ -102,7 +103,7 @@ export async function loadLandscape(
   ).then(() => undefined);
 
   const water = new WaterSurface(data.water, terrain.size);
-  water.setData(data.water);
+  water.setGround(field);
   root.add(water.mesh);
 
   return {
@@ -119,8 +120,8 @@ export async function loadLandscape(
     foliageReady,
     update(dt, camera, sky) {
       foliage.update(dt, camera.getWorldPosition(mesh.position.clone()));
+      water.setSky(sky ?? null);
       water.update(dt);
-      if (sky !== undefined) water.skyColor.copy(sky);
     },
     dispose() {
       mesh.geometry.dispose();

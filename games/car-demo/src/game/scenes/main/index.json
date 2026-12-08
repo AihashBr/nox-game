@@ -46,6 +46,10 @@
         {
           "type": "spin",
           "properties": { "speed": 45 }
+        },
+        {
+          "type": "interactable",
+          "properties": { "action": "checkpoint", "shape": "round", "size": [7, 4, 7], "trigger": "enter" }
         }
       ],
       "children": [
@@ -90,6 +94,16 @@
         {
           "type": "building",
           "properties": { "file": "demo-house" }
+        },
+        {
+          "type": "interactable",
+          "properties": {
+            "action": "ring-bell",
+            "label": "Ring the bell",
+            "size": [5, 4, 4],
+            "offset": [-1.5, -1, 6.3],
+            "facing": 180
+          }
         }
       ]
     }

@@ -1,4 +1,4 @@
-import { terrainResolutions, type FoliageType, type TerrainLayer } from '@nox/formats';
+import { renderQualities, renderStyles, terrainResolutions, type FoliageType, type RenderQuality, type TerrainLayer } from '@nox/formats';
 import { ask, Fields, h } from '@nox/editor-kit';
 import { formatHour } from '@nox/framework';
 import { encodeHeights } from '@nox/framework/internal';
@@ -17,7 +17,12 @@ import {
   setSize,
   setSplatResolution,
 } from './actions';
+import { SKY_PRESETS, WATER_PRESETS } from './presets';
 import type { WorldStore } from './store';
+
+function qualityOf(value: string): RenderQuality {
+  return renderQualities.find((quality) => quality === value) ?? 'medium';
+}
 
 const IMAGE = /\.(png|jpe?g|webp)$/i;
 const IMAGE_ACCEPT = '.png,.jpg,.jpeg,.webp';
@@ -422,13 +427,50 @@ export class Details {
       this.section('Water', true, [
         f.check('Water', () => water.enabled, (value) => (water.enabled = value)),
         f.number('level', 'Level (m)', () => water.level, (value) => (water.level = value), { step: 0.1 }),
-        f.color('Shallow color', () => water.color, (value) => (water.color = value)),
-        f.color('Deep color', () => water.deepColor, (value) => (water.deepColor = value)),
-        f.slider('opacity', 'Opacity', () => water.opacity, (value) => (water.opacity = value), { min: 0, max: 1, step: 0.01 }),
-        f.slider('waves', 'Ripples', () => water.waves, (value) => (water.waves = value), { min: 0, max: 4, step: 0.05 }),
+        this.presetChoice(Object.keys(WATER_PRESETS), (name) => {
+          const preset = WATER_PRESETS[name];
+          if (preset !== undefined) this.store.commit(() => Object.assign(water, preset));
+        }),
+        f.select('Style', renderStyles, () => water.style, (value) => (water.style = value === 'stylized' ? 'stylized' : 'realistic')),
+        f.select('Quality', renderQualities, () => water.quality, (value) => (water.quality = qualityOf(value))),
+        this.hint('low: flat, sky colors (phones). medium: waves, sky and clouds reflected, caustics. high / ultra: also mirror reflections of the world and refraction (costly).'),
         this.hint('A flat sheet over the whole terrain: dig below the level for lakes and seas.'),
       ]),
+      this.section('Color and depth', true, [
+        f.color('Shallow color', () => water.color, (value) => (water.color = value)),
+        f.color('Deep color', () => water.deepColor, (value) => (water.deepColor = value)),
+        f.slider('opacity', 'Shallow opacity', () => water.opacity, (value) => (water.opacity = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('clarity', 'Clarity (m)', () => water.clarity, (value) => (water.clarity = Math.max(value, 0.05)), { min: 0.05, max: 20, step: 0.05 }),
+        f.slider('bands', 'Color bands (stylized)', () => water.bands, (value) => (water.bands = Math.round(value)), { min: 2, max: 8, step: 1 }),
+      ]),
+      this.section('Waves', true, [
+        f.slider('waveHeight', 'Wave height (m)', () => water.waveHeight, (value) => (water.waveHeight = value), { min: 0, max: 4, step: 0.01 }),
+        f.slider('waveLength', 'Wave length (m)', () => water.waveLength, (value) => (water.waveLength = Math.max(value, 0.5)), { min: 0.5, max: 80, step: 0.5 }),
+        f.slider('choppiness', 'Choppiness', () => water.choppiness, (value) => (water.choppiness = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('waterWind', 'Direction (°)', () => water.windDirection, (value) => (water.windDirection = value), { min: 0, max: 360, step: 1 }),
+        f.slider('speed', 'Speed', () => water.speed, (value) => (water.speed = value), { min: 0, max: 3, step: 0.05 }),
+        f.slider('waves', 'Ripples', () => water.waves, (value) => (water.waves = value), { min: 0, max: 4, step: 0.05 }),
+        this.hint('Waves are drawn from quality medium; low keeps their shading on a flat surface.'),
+      ]),
+      this.section('Light and foam', true, [
+        f.slider('reflections', 'Reflections', () => water.reflections, (value) => (water.reflections = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('refraction', 'Refraction', () => water.refraction, (value) => (water.refraction = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('specular', 'Sun glints', () => water.specular, (value) => (water.specular = value), { min: 0, max: 4, step: 0.05 }),
+        f.slider('foam', 'Foam', () => water.foam, (value) => (water.foam = value), { min: 0, max: 1, step: 0.01 }),
+        f.color('Foam color', () => water.foamColor, (value) => (water.foamColor = value)),
+        f.slider('caustics', 'Caustics', () => water.caustics, (value) => (water.caustics = value), { min: 0, max: 1, step: 0.01 }),
+      ]),
     ];
+  }
+
+  /** A drop-down of ready-made looks: picking one applies it (one undo step). */
+  private presetChoice(names: readonly string[], apply: (name: string) => void): HTMLElement {
+    const input = h('select', {}, h('option', { text: 'Apply a preset…', attrs: { value: '' } }), ...names.map((name) => h('option', { text: name, attrs: { value: name } })));
+    input.addEventListener('change', () => {
+      if (input.value !== '') apply(input.value);
+      input.value = '';
+    });
+    return this.f.label('Preset', input);
   }
 
   private atmosphereSections(): HTMLElement[] {
@@ -436,10 +478,22 @@ export class Details {
     const f = this.f;
     return [
       this.section('Atmosphere', true, [
+        this.presetChoice(Object.keys(SKY_PRESETS), (name) => {
+          const preset = SKY_PRESETS[name];
+          if (preset === undefined) return;
+          const { world } = this.store;
+          this.store.commit(() => {
+            Object.assign(world.atmosphere, preset.atmosphere);
+            Object.assign(world.clouds, preset.clouds);
+          });
+        }),
+        f.select('Style', renderStyles, () => a.style, (value) => (a.style = value === 'stylized' ? 'stylized' : 'realistic')),
         f.slider('turbidity', 'Haze', () => a.turbidity, (value) => (a.turbidity = value), { min: 1, max: 20, step: 0.1 }),
         f.slider('rayleigh', 'Blue scattering', () => a.rayleigh, (value) => (a.rayleigh = value), { min: 0, max: 4, step: 0.05 }),
         f.slider('mie', 'Sun glow', () => a.mie, (value) => (a.mie = value), { min: 0, max: 10, step: 0.1 }),
         f.slider('mieDirection', 'Glow size', () => a.mieDirection, (value) => (a.mieDirection = value), { min: 0, max: 0.999, step: 0.001 }),
+        f.slider('saturation', 'Saturation', () => a.saturation, (value) => (a.saturation = value), { min: 0, max: 2, step: 0.01 }),
+        f.slider('skyBands', 'Color bands (stylized)', () => a.bands, (value) => (a.bands = Math.round(value)), { min: 0, max: 12, step: 1 }),
         f.slider('exposure', 'Exposure', () => a.exposure, (value) => (a.exposure = Math.max(value, 0.05)), { min: 0.05, max: 4, step: 0.05 }),
         f.slider('fog', 'Fog', () => a.fog, (value) => (a.fog = value), { min: 0, max: 0.02, step: 0.0001 }),
       ]),
@@ -459,12 +513,27 @@ export class Details {
     return [
       this.section('Volumetric clouds', true, [
         f.check('Clouds', () => c.enabled, (value) => (c.enabled = value)),
+        f.select('Style', renderStyles, () => c.style, (value) => (c.style = value === 'stylized' ? 'stylized' : 'realistic')),
+        f.select('Quality', renderQualities, () => c.quality, (value) => (c.quality = qualityOf(value))),
+        f.slider('resolution', 'Resolution (0 = by quality)', () => c.resolution ?? 0, (value) => {
+          if (value < 0.25) delete c.resolution;
+          else c.resolution = value;
+        }, { min: 0, max: 1, step: 0.05 }),
         f.slider('coverage', 'Coverage', () => c.coverage, (value) => (c.coverage = value), { min: 0, max: 1, step: 0.01 }),
         f.slider('density', 'Density', () => c.density, (value) => (c.density = value), { min: 0, max: 3, step: 0.01 }),
         f.slider('scale', 'Shape size', () => c.scale, (value) => (c.scale = Math.max(value, 0.1)), { min: 0.1, max: 4, step: 0.05 }),
         f.slider('detail', 'Detail', () => c.detail, (value) => (c.detail = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('anvil', 'Storm tops', () => c.anvil, (value) => (c.anvil = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('cirrus', 'High cirrus', () => c.cirrus, (value) => (c.cirrus = value), { min: 0, max: 1, step: 0.01 }),
+      ]),
+      this.section('Cloud light', true, [
+        f.slider('absorption', 'Dark bellies', () => c.absorption, (value) => (c.absorption = value), { min: 0, max: 4, step: 0.05 }),
+        f.slider('silverLining', 'Silver lining', () => c.silverLining, (value) => (c.silverLining = value), { min: 0, max: 1, step: 0.01 }),
+        f.slider('cloudAmbient', 'Sky light', () => c.ambient, (value) => (c.ambient = value), { min: 0, max: 3, step: 0.05 }),
+        f.slider('shadows', 'Shadows on the world', () => c.shadows, (value) => (c.shadows = value), { min: 0, max: 1, step: 0.01 }),
         f.color('Color', () => c.color, (value) => (c.color = value)),
-        f.select('Quality', ['low', 'medium', 'high'], () => c.quality, (value) => (c.quality = value === 'low' || value === 'high' ? value : 'medium')),
+        f.color('Shade color (stylized)', () => c.shadowColor, (value) => (c.shadowColor = value)),
+        f.slider('cloudBands', 'Light bands (stylized)', () => c.bands, (value) => (c.bands = Math.round(value)), { min: 2, max: 6, step: 1 }),
       ]),
       this.section('Layer and wind', true, [
         f.number('base', 'Base height (m)', () => c.base, (value) => (c.base = value), { step: 50 }),

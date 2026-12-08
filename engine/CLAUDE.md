@@ -72,6 +72,17 @@ undo/redo (JSON snapshots). Geometry comes from the framework's `BuildingKit`, w
 Y up, +Z the right side. Demo: `games/car-demo/src/game/buildings/demo-house.*`
 (`npm run make-house -w @nox/game-car-demo`). See its README.
 
+## Furniture editor (`furniture-editor/`, working)
+
+Same pattern (`assetEditorPlugin` with `api: 'furniture-items'`, since `/__nox/buildings` and
+`/__nox/furniture` belong to the building editor): serves `/editor/furniture`,
+`/__nox/furniture-items` and `/__nox/furniture-files`, files in `src/game/buildings/`. Edits an
+item's model fit, solid shapes (`colliders`) and interaction areas (`interactions`: box/round,
+anchor, data) with a gizmo (the scale tool resizes shapes and areas), undo/redo (JSON snapshots)
+and a test player that mirrors the runtime's choice (`store.test()`). The owner's idea: areas are
+generic and drawn by eye; what happens is a separate script per action. Rules shared with the AI
+tools are in `src/shapes.ts` (`@nox/furniture-editor/shapes`).
+
 ## World editor (`world-editor/`, working)
 
 Same pattern (`assetEditorPlugin`): serves `/editor/world`, `/__nox/worlds` and `/__nox/world-files`,
@@ -87,7 +98,7 @@ editor previews both components. Demo: `games/car-demo/src/game/worlds/demo-worl
 ## Editor logic shared with the AI tools
 
 `@nox/cli` (the MCP server's `make_*`, `edit_world`… tools) imports editor modules so its files
-match the editors': `@nox/building-editor/plan` and `/presets`, `@nox/world-editor/store`,
+match the editors': `@nox/building-editor/plan` and `/presets`, `@nox/furniture-editor/shapes`, `@nox/world-editor/store`,
 `/actions`, `/brush` and `/presets`, `@nox/editor-kit/textures`. Keep those modules free of DOM and
 WebGL code (they run in Node), and put new rules the tools should share there, not in the UI files.
 

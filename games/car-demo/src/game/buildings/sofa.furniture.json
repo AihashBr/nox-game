@@ -11,5 +11,22 @@
   "modelRotation": [0, 0, 0],
   "scale": 1,
   "collision": true,
+  "colliders": [],
+  "interactions": [
+    {
+      "id": "sit",
+      "action": "sit",
+      "label": "Sit",
+      "shape": "box",
+      "position": [0, 0, 0.85],
+      "size": [2, 2, 0.8],
+      "rotation": 0,
+      "trigger": "press",
+      "facing": 120,
+      "priority": 0,
+      "anchor": { "position": [0, 0.45, 0.09], "rotation": 0 },
+      "data": {}
+    }
+  ],
   "description": "Three-seat sofa with cushions."
 }

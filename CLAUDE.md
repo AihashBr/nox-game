@@ -18,7 +18,7 @@ Portuguese; answer in their language, but write English into the repository.)
 packages/framework/   @nox/framework — TypeScript runtime on three.js (see its CLAUDE.md)
 packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, furniture, world, route
 packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games; asset tools (used by the MCP server)
-engine/               visual tools; scene-editor/, vehicle-editor/, character-editor/, building-editor/ and world-editor/ work (see engine/CLAUDE.md)
+engine/               visual tools; scene-editor/, vehicle-editor/, character-editor/, building-editor/, furniture-editor/ and world-editor/ work (see engine/CLAUDE.md)
 templates/game/       template copied by `nox new game`
 games/<name>/         one game per folder (games/car-demo is the example)
 ai/mcp/               MCP server "nox" (registered in .mcp.json) + GUIDE.md for AI assistants
@@ -28,7 +28,7 @@ hub/                  (planned) website listing all games
 ```
 @nox/formats ──► @nox/framework ──► games/*  ──listed in──► hub (planned)
       │                 │
-      ├──► engine/scene-editor, vehicle-editor, character-editor, building-editor, world-editor (Vite plugins in each game)
+      ├──► engine/scene-editor, vehicle-editor, character-editor, building-editor, furniture-editor, world-editor (Vite plugins in each game)
       │          │ (DOM-free logic modules: plan, presets, store, actions, brush, textures)
       └──► @nox/cli ◄┘ ──► ai/mcp
 ```
@@ -40,8 +40,8 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 ## Working here
 
 - Read `ai/mcp/GUIDE.md` for the framework API and workflow; the `nox` MCP tools
-  (`describe_game`, `list_assets`, `inspect_model`, `edit_asset`, `make_*`, `edit_world`,
-  `check_game`) are faster and cheaper than reading or writing whole files.
+  (`describe_game`, `list_assets`, `inspect_model`, `edit_asset`, `make_*`, `add_interaction`,
+  `edit_world`, `check_game`) are faster and cheaper than reading or writing whole files.
 - Before committing: `npm run check` (all packages type check, ESLint, Vitest) and
   `npm run nox -- check` (scenes vs code). Verify visual changes in a browser.
 - When a file format changes: update tests, run `npm run schemas`, commit the schemas.
@@ -53,6 +53,9 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 - Monorepo (npm workspaces); framework as a shared package, games depend on it.
 - Physics: Rapier, fixed 60 Hz step, via the `RigidBody` component (`game.physics`); vehicles via
   the framework's `Vehicle` component (reads `*.vehicle.json`).
+- Interactions: generic areas (box or round) drawn in the furniture editor or set with the
+  `Interactable` component; what happens is a separate script per action
+  (`src/game/interactions/<action>.interaction.ts`), run by `game.interactions` (owner's idea).
 - Player input: `game.controls`, named actions over keyboard, gamepad and touch. The framework
   offers remapping, sensitivity, touch steering types and movable on-screen controls **as an API
   only, with no settings menu**: each game's programmer builds that front-end (owner's decision).

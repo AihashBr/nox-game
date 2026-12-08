@@ -15,6 +15,7 @@ import {
   loadWorldFiles,
   makeBuilding,
   makeCharacter,
+  addFurnitureZones,
   makeFurniture,
   makeVehicle,
   Project,
@@ -332,12 +333,35 @@ server.registerTool(
     ),
 );
 
+const triple = z.tuple([z.number(), z.number(), z.number()]);
+const zoneOptions = z.object({
+  preset: z.enum(['front', 'around', 'seat', 'bed', 'walk-in']).describe(
+    'front: a box in front (bookshelf, stove); around: a circle (lamp, plant); seat: in front + an anchor on the seat; bed: beside + an anchor on top; walk-in: over it, runs on entering (no key)',
+  ),
+  action: z.string().optional().describe('Script name: src/game/interactions/<action>.interaction.ts, e.g. "read"'),
+  label: z.string().optional().describe('Prompt, e.g. "Read"'),
+  id: z.string().optional(),
+  data: z.record(z.string(), propertyValue).optional().describe('Values for the script, e.g. {"book": "diary"}'),
+  position: triple.optional().describe('Bottom center, item space (front +Z)'),
+  size: triple.optional().describe('box: W, H, D; round: diameter, H'),
+  rotation: z.number().optional(),
+  trigger: z.enum(['press', 'enter']).optional(),
+  facing: z.number().min(0).max(180).optional(),
+  priority: z.number().int().optional(),
+});
+const zonesInput = z.union([z.literal('auto'), z.array(zoneOptions)]);
+type ZoneInput = z.infer<typeof zonesInput>;
+/** Drops undefined fields (the cli's options are exact). */
+const zonesOf = (zones: ZoneInput): 'auto' | Parameters<typeof addFurnitureZones>[3] =>
+  zones === 'auto' ? 'auto' : zones.map((zone) => Object.fromEntries(Object.entries(zone).filter(([, value]) => value !== undefined)) as typeof zone & { preset: typeof zone.preset });
+
 server.registerTool(
   'make_furniture',
   {
     description:
       'Makes buildings/<name>.furniture.json (a catalog item for buildings) from a model: footprint and height from its size, model moved ' +
-      'so its bottom center is the origin, category and placement guessed from the name (or given), a light for lamps.',
+      'so its bottom center is the origin, category and placement guessed from the name (or given), a light for lamps. zones:"auto" adds ' +
+      'the usual interaction area (chairs: sit, beds: sleep, bookshelves: read, storage: open); colliders "round" or a list of shapes.',
     inputSchema: {
       game,
       name,
@@ -347,9 +371,17 @@ server.registerTool(
       placement: z.enum(['floor', 'wall', 'surface', 'ceiling']).optional(),
       light: z.boolean().optional(),
       collision: z.boolean().optional(),
+      colliders: z
+        .union([
+          z.enum(['footprint', 'round']),
+          z.array(z.object({ shape: z.enum(['box', 'cylinder', 'sphere', 'capsule']), position: triple, size: triple, rotation: z.number().optional() })),
+        ])
+        .optional()
+        .describe('Solid shapes (item space, meters; position = center). Default: one footprint box'),
+      zones: zonesInput.optional(),
     },
   },
-  ({ game, name, model, label, category, placement, light, collision }) =>
+  ({ game, name, model, label, category, placement, light, collision, colliders, zones }) =>
     tool(() =>
       makeFurniture(project, game, name, {
         model,
@@ -358,8 +390,22 @@ server.registerTool(
         ...(placement === undefined ? {} : { placement }),
         ...(light === undefined ? {} : { light }),
         ...(collision === undefined ? {} : { collision }),
+        ...(colliders === undefined ? {} : { colliders: typeof colliders === 'string' ? colliders : colliders.map((shape) => ({ ...shape, rotation: shape.rotation ?? 0 })) }),
+        ...(zones === undefined ? {} : { zones: zonesOf(zones) }),
       }),
     ),
+);
+
+server.registerTool(
+  'add_interaction',
+  {
+    description:
+      'Adds interaction areas to buildings/<item>.furniture.json from the furniture editor presets ("auto": the usual one). The player ' +
+      'gets a prompt there; the script src/game/interactions/<action>.interaction.ts (extends Interaction from @nox/framework) runs on ' +
+      'the interact key. Scene objects get areas with the "interactable" component instead.',
+    inputSchema: { game, item: name, zones: zonesInput },
+  },
+  ({ game, item, zones }) => tool(() => addFurnitureZones(project, game, item, zonesOf(zones))),
 );
 
 server.registerTool(
@@ -390,8 +436,11 @@ const worldOps = z
       '(the first layer is the base) · {op:"auto_paint"} (layers with auto rules, later on top) · {op:"paint",layer,at,radius,strength?} · ' +
       '{op:"foliage",id,model?,name?,density?,spacing?,maxSlope?,layers?,scale?,…} (settings guessed from the model: grass, tree, bush, rock) · ' +
       '{op:"fill",foliage,rect?,seed?} (places a type at its density by its rules) · {op:"scatter",foliage,at,radius} · ' +
-      '{op:"clear",foliage|"all",rect?|at+radius?} · {op:"remove_foliage",foliage} · {op:"water",enabled?,level?,color?…} · ' +
-      '{op:"atmosphere",fog?,turbidity?,…} · {op:"clouds",enabled?,coverage?,…} · {op:"time",hour?,fixed?,dayMinutes?,…}',
+      '{op:"clear",foliage|"all",rect?|at+radius?} · {op:"remove_foliage",foliage} · {op:"water",preset?,enabled?,level?,…} ' +
+      '(presets: calm lake, sea, storm, tropical, swamp, cartoon; style realistic|stylized, quality low|medium|high|ultra, waveHeight, ' +
+      'waveLength, choppiness, windDirection, clarity, opacity, reflections, refraction, foam, caustics…) · ' +
+      '{op:"sky",preset} (clear, fair weather, towering cumulus, overcast, storm, cartoon) · {op:"atmosphere",style?,fog?,turbidity?,saturation?,…} · ' +
+      '{op:"clouds",enabled?,style?,quality?,coverage?,anvil?,cirrus?,silverLining?,shadows?,…} · {op:"time",hour?,fixed?,dayMinutes?,…}',
   );
 
 server.registerTool(

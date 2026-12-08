@@ -13,6 +13,7 @@ const ICONS = {
   person: 'M12 3a3 3 0 100 6 3 3 0 000-6M6 21v-6a6 6 0 0112 0v6',
   car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2M7.5 14h.01M16.5 14h.01',
   building: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M8 11h2M14 11h2',
+  sofa: 'M4 11V8a2 2 0 012-2h12a2 2 0 012 2v3M3 11h4v4h10v-4h4v6H3zM5 17v2M19 17v2',
   world: 'M12 3a9 9 0 100 18 9 9 0 000-18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   play: 'M8 5l11 7-11 7z',
 } as const;
@@ -24,6 +25,7 @@ export function hubEntries(editorPath: string): HubEntry[] {
     { name: 'Character editor', icon: ICONS.person, description: 'T-pose model, animation slots, movement, camera, player and NPC settings.', path: `${editorPath}/character` },
     { name: 'Vehicle editor', icon: ICONS.car, description: 'Wheels, suspension, parts, doors, seats, entry animation, deformation and sound.', path: `${editorPath}/vehicle` },
     { name: 'Building editor', icon: ICONS.building, description: 'Houses and buildings: walls, rooms, doors, windows, PBR materials, furniture, stairs and roofs.', path: `${editorPath}/building` },
+    { name: 'Furniture editor', icon: ICONS.sofa, description: 'Catalog items: model placement, collision shapes and interaction areas (sit, read, open) with their anchors.', path: `${editorPath}/furniture` },
     { name: 'World editor', icon: ICONS.world, description: 'Terrain sculpting and texture painting, a model brush for grass and trees, water, volumetric clouds, atmosphere and the day/night cycle.', path: `${editorPath}/world` },
   ];
 }

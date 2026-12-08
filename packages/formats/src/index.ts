@@ -9,6 +9,7 @@ import { world } from './world';
 export * from './building';
 export * from './character';
 export * from './common';
+export * from './interaction';
 export * from './keyframes';
 export * from './route';
 export * from './scene';

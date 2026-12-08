@@ -29,6 +29,8 @@ export default class CarBehavior extends Behavior<Car> {
       });
     }
     controls.touch.showGroup('car-demo');
+    // The car is the player: interaction areas (the doorbell, the checkpoint) are tested against it.
+    this.game.interactions.actor = this.node;
   }
 
   override update(): void {
@@ -37,6 +39,7 @@ export default class CarBehavior extends Behavior<Car> {
 
   override end(): void {
     this.game.controls.touch.hideGroup('car-demo');
+    if (this.game.interactions.actor === this.node) this.game.interactions.actor = null;
   }
 
   private dropCrate(): void {

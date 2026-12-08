@@ -128,8 +128,253 @@
     },
     "collision": {
       "default": true,
-      "description": "Solid at runtime (a box of footprint × height).",
+      "description": "Solid at runtime: the colliders, or a box of footprint × height when there are none.",
       "type": "boolean"
+    },
+    "colliders": {
+      "default": [],
+      "description": "Solid shapes (boxes, cylinders, spheres, capsules) that follow the model, e.g. a table top and its legs. Empty: one box of footprint × height.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "shape": {
+            "default": "box",
+            "type": "string",
+            "enum": [
+              "box",
+              "cylinder",
+              "sphere",
+              "capsule"
+            ]
+          },
+          "position": {
+            "default": [
+              0,
+              0.5,
+              0
+            ],
+            "description": "Center of the shape, from the item origin.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "size": {
+            "default": [
+              1,
+              1,
+              1
+            ],
+            "description": "box: width (X), height (Y), depth (Z). cylinder and capsule: diameter, height (the third value is ignored). sphere: diameter.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "default": 0,
+            "description": "Turn around the vertical axis, degrees.",
+            "type": "number"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "interactions": {
+      "default": [],
+      "description": "Areas where the player can use the item (read a book, sit down): each runs a script from src/game/interactions/.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Unique in its item, e.g. \"read\"."
+          },
+          "action": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "description": "The script that runs: src/game/interactions/<action>.interaction.ts. Many zones can share one."
+          },
+          "label": {
+            "default": "",
+            "description": "Prompt shown to the player, e.g. \"Read\". Empty: the script decides (or the action name).",
+            "type": "string"
+          },
+          "shape": {
+            "default": "box",
+            "description": "box: a square area; round: a circle (an upright cylinder).",
+            "type": "string",
+            "enum": [
+              "box",
+              "round"
+            ]
+          },
+          "position": {
+            "default": [
+              0,
+              0,
+              0.8
+            ],
+            "description": "Center of the bottom of the area, from the item origin (front is +Z).",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "size": {
+            "default": [
+              1,
+              2,
+              1
+            ],
+            "description": "box: width (X), height (Y), depth (Z). round: diameter, height (the third value is ignored).",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "rotation": {
+            "default": 0,
+            "description": "Turn around the vertical axis, degrees.",
+            "type": "number"
+          },
+          "trigger": {
+            "default": "press",
+            "description": "press: the prompt shows and the script runs when the player presses the interact action; enter: the script runs as soon as the player walks in.",
+            "type": "string",
+            "enum": [
+              "press",
+              "enter"
+            ]
+          },
+          "facing": {
+            "default": 180,
+            "description": "The player must look towards the item within this many degrees (180 = from any direction).",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 180
+          },
+          "priority": {
+            "default": 0,
+            "description": "When the player is inside several areas, the highest priority wins (then the nearest).",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "anchor": {
+            "description": "Where a character stands, sits or lies to use it. Given to the script, which may move the player there.",
+            "type": "object",
+            "properties": {
+              "position": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3,
+                "description": "From the item origin, e.g. the seat of a chair."
+              },
+              "rotation": {
+                "default": 0,
+                "description": "Direction the character faces there, degrees (0 = the item front, +Z).",
+                "type": "number"
+              }
+            },
+            "required": [
+              "position"
+            ],
+            "additionalProperties": false
+          },
+          "data": {
+            "default": {},
+            "description": "Values given to the script, e.g. { \"book\": \"diary\" }.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "action"
+        ],
+        "additionalProperties": false
+      }
     },
     "light": {
       "description": "Lamps: a point light.",

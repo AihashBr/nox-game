@@ -11,7 +11,8 @@
  * Run from the repository root: `npm run make-house -w @nox/game-car-demo`.
  */
 import { writeFile } from 'node:fs/promises';
-import { parseFormat, stringifyJson, type Furniture } from '@nox/formats';
+import { parseFormat, stringifyJson, type Furniture, type PropertyValue } from '@nox/formats';
+import { makeZone, suggestedZone, type ZonePresetName } from '@nox/furniture-editor/shapes';
 import {
   Box3,
   BoxGeometry,
@@ -201,6 +202,8 @@ interface Item {
   placement?: Furniture['placement'];
   collision?: boolean;
   light?: Partial<NonNullable<Furniture['light']>>;
+  /** Interaction areas (furniture editor presets); `auto`: the usual one for the item. */
+  zones?: 'auto' | { preset: ZonePresetName; action: string; label: string; data?: Record<string, PropertyValue> }[];
   description: string;
   build(root: Group): void;
 }
@@ -211,6 +214,7 @@ const ITEMS: readonly Item[] = [
     name: 'sofa',
     label: 'Sofa',
     category: 'seating',
+    zones: 'auto',
     description: 'Three-seat sofa with cushions.',
     build(root) {
       const cloth = FABRIC('#55707e');
@@ -226,6 +230,7 @@ const ITEMS: readonly Item[] = [
     name: 'armchair',
     label: 'Armchair',
     category: 'seating',
+    zones: 'auto',
     description: 'A deep armchair.',
     build(root) {
       const cloth = FABRIC('#b4653d');
@@ -261,6 +266,7 @@ const ITEMS: readonly Item[] = [
     name: 'chair',
     label: 'Chair',
     category: 'seating',
+    zones: 'auto',
     description: 'Wooden dining chair.',
     build(root) {
       block(root, WOOD(), [0.44, 0.04, 0.44], [0, 0.44, 0]);
@@ -273,6 +279,7 @@ const ITEMS: readonly Item[] = [
     name: 'bed',
     label: 'Double bed',
     category: 'beds',
+    zones: 'auto',
     description: 'Double bed with a quilt and two pillows.',
     build(root) {
       block(root, WOOD(), [1.6, 0.3, 2.1], [0, 0.05, 0]);
@@ -309,6 +316,7 @@ const ITEMS: readonly Item[] = [
     name: 'bookshelf',
     label: 'Bookshelf',
     category: 'storage',
+    zones: [{ preset: 'front', action: 'read', label: 'Read', data: { book: 'A Field Guide to Clouds' } }],
     description: 'Open shelves with books.',
     build(root) {
       const wood = WOOD();
@@ -528,7 +536,15 @@ async function writeFurniture(): Promise<void> {
     };
     const parsed = parseFormat('furniture', raw);
     if (!parsed.ok) throw new Error(`${item.name}: ${JSON.stringify(parsed.issues)}`);
-    await writeFile(new URL(`${item.name}.furniture.json`, folder), stringifyJson(parsed.value));
+    const value = parsed.value;
+    const suggestion = item.zones === 'auto' ? suggestedZone(item.category, item.name) : null;
+    const zones: Exclude<Item['zones'], 'auto' | undefined> = item.zones === 'auto' ? (suggestion === null ? [] : [suggestion]) : (item.zones ?? []);
+    for (const zone of zones) {
+      const made = makeZone(zone.preset, value, { action: zone.action, label: zone.label });
+      made.data = zone.data ?? {};
+      value.interactions.push(made);
+    }
+    await writeFile(new URL(`${item.name}.furniture.json`, folder), stringifyJson(value));
   }
 }
 

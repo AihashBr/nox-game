@@ -351,13 +351,55 @@ export { Building as default } from '@nox/framework';
   lights, with PBR materials (color, normal, roughness, metalness, ORM, AO, bump and emissive
   maps; texture repeat in meters).
 - `collisions: true` (default, needs `game.physics`): one fixed body with trimesh colliders for
-  walls, floors, stairs and roofs, boxes for furniture with collision, and a box per door leaf that
-  turns off while the door is open.
+  walls, floors, stairs and roofs, the solid shapes of furniture with collision (boxes, cylinders,
+  spheres and capsules drawn in the furniture editor, or one footprint box), and a box per door
+  leaf that turns off while the door is open.
+- The interaction areas of its furniture (furniture editor) are added to `game.interactions`
+  (`building.interactionZones`), so the player can sit on its chairs or read at its bookshelves.
 - Doors: `building.doors` (every door: `open`, `amount` 0–1), `building.nearestDoor(position)`
   (openable doors only), `building.setDoorOpen(door, open)`, `building.toggleDoor(door)`; doors
   swing open in 0.6 s.
 - `building.model` (`root`, `levels`, `lights`) and `building.data` (the file) for anything else.
   `BuildingKit` builds the same model outside a game (the building editor and scene editor use it).
+
+## Interactions
+
+Areas where the player can do something: when the player is inside one, a prompt shows (“E  Read”,
+the gamepad's B, or “Tap” on touch screens; it can be clicked) and pressing the `interact` action
+runs a script. The area says where and what; the script says what happens, so one script serves
+every bookshelf, chair or door that uses its action.
+
+- Furniture gets its areas from the furniture editor (box or round, position, size, facing,
+  priority, an optional anchor where a character sits or lies, values for the script).
+- Scene objects get one with the `Interactable` component
+  (`components/interactable/interactable.component.ts`: `export { Interactable as default } from
+  '@nox/framework';`), properties `action`, `label`, `shape`, `size`, `offset`, `rotation`,
+  `trigger`, `facing`, `priority`.
+- Set the player: `game.interactions.actor = this.node` (in the player's behavior `start()`).
+- Scripts: `src/game/interactions/<action>.interaction.ts`, a default-exported class extending
+  `Interaction`. Override `use(event)`, and if needed `label(event)` (prompt text when the area has
+  none), `canUse(event)` (`false` hides the prompt), `enter(event)` and `leave(event)`.
+  `event.data` holds the area's values, `event.anchor()` the anchor in world space,
+  `event.object` / `event.item` where the area comes from, `event.actor` the player.
+
+```ts
+// src/game/interactions/read.interaction.ts
+import { Interaction, type InteractionEvent } from '@nox/framework';
+
+export default class Read extends Interaction {
+  override use(event: InteractionEvent): void {
+    this.game.interactions.notify(`You read “${String(event.data['book'] ?? 'a book')}”.`);
+  }
+}
+```
+
+- `trigger: "enter"` areas run `use()` as soon as the player walks in (checkpoints, traps).
+- `game.interactions.on(action, { use() {…} })` handles an action in code instead of a file.
+- `notify(text, seconds)` shows a short message; `prompt` (`"world"`, `"screen"` or `"none"` to
+  draw your own from `focused` / `onFocus()`); `enabled`; `debug = true` draws every area;
+  `handle.enabled = false` turns one area off and `handle.label` changes its prompt.
+- Areas count from their bottom and up to 0.5 m below it (`ZONE_FLOOR_TOLERANCE`), for uneven
+  ground.
 
 ## Worlds: terrain, foliage, sky
 
@@ -387,9 +429,21 @@ export { Sky as default } from '@nox/framework';
   instance of foliage types with `collision: "trunk"`. Physics waits while the terrain loads, so
   nothing falls through it.
 - `landscape.heightAt(x, z)`: the ground height at a world position, to place things on it.
-- `Sky` draws a physically based sky (sun, moon, stars) and ray-marched volumetric clouds. It adds
-  the sun (or moon) light, with shadows that follow the camera, and a sky light. It also sets a fog
-  in the color of the sky and ACES tone mapping.
+- Water (`water` in the world file): Gerstner waves that move the surface, a per-pixel normal with
+  ripples, sky and sun reflections with fresnel, color by depth (clear shallows, dark deep water),
+  foam on the shore and wave crests, and light patterns (caustics) on the ground below. `quality`:
+  `low` (flat, cheapest), `medium`, `high` (a mirror reflection of the world) or `ultra` (also
+  refraction); `style`: `realistic` or `stylized` (flat bands of color, cartoon foam). Every look is
+  a setting: colors, opacity, clarity, wave height, length, choppiness, wind direction, speed,
+  reflections, refraction, sun glints, foam, caustics. `WaterSurface` is the same surface outside
+  a game.
+- `Sky` draws a physically based sky (sun, moon, stars) and volumetric clouds ray-marched at a lower
+  resolution and blended over frames (cumulus with towering tops and anvils, high cirrus, silver
+  linings, light scattered inside the clouds, their shadows on the ground). `clouds.quality`
+  (`low`…`ultra`) and `resolution` trade looks for speed; `style: "stylized"` gives cartoon clouds
+  and sky bands. It adds the sun (or moon) light, dimmed by clouds over it, with shadows that follow
+  the camera, and a sky light. It also sets a fog in the color of the sky and ACES tone mapping.
+  `system.environment(renderer)` gives a cube map of the sky for reflections.
 - Sky properties: `lights`, `fog` and `shadowDistance`.
 - Time: `sky.hour` (0–24, read or set), `sky.fixed` (stop the day/night cycle) and `sky.timeScale`.
   `sky.isNight` is true between dusk and dawn. The day lasts `time.dayMinutes` real minutes, unless
@@ -404,11 +458,12 @@ Every frame the framework:
 1. reads the player's controls (`game.controls`);
 2. calls `start()` on objects created since the last frame (components first, then the behavior);
 3. calls `update(dt)` on every object (components first, then the behavior);
-4. steps the physics (fixed 60 Hz steps; vehicles act before each step);
-5. calls `update(dt)` on every UI and moves object-anchored UIs;
-6. destroys the objects marked with `destroy()` (calling `end()`);
-7. switches scene if `loadScene()` was called;
-8. renders the scene.
+4. updates the interaction areas (prompt, the `interact` action, scripts);
+5. steps the physics (fixed 60 Hz steps; vehicles act before each step);
+6. calls `update(dt)` on every UI and moves object-anchored UIs;
+7. destroys the objects marked with `destroy()` (calling `end()`);
+8. switches scene if `loadScene()` was called;
+9. renders the scene.
 
 ## Rules
 

@@ -9,8 +9,8 @@ runtime, the editors, the CLI and the MCP server.
 | `character` | `*.character.json` | character editor |
 | `vehicle` | `*.vehicle.json` | vehicle editor |
 | `building` | `*.building.json` | building editor (levels, walls, openings, rooms, stairs, roofs, PBR materials, placed furniture) |
-| `furniture` | `*.furniture.json` | building editor (one catalog item: model, category, placement, size, collision, light) |
-| `world` | `*.world.json` | world editor (terrain size, resolution, heightmap `.r16`, texture layers and splat maps, foliage types and the `.scatter.bin` of their instances, water, atmosphere, volumetric clouds, time of day) |
+| `furniture` | `*.furniture.json` | furniture editor (one catalog item: model, category, placement, size, collision shapes, interaction areas, light) |
+| `world` | `*.world.json` | world editor (terrain size, resolution, heightmap `.r16`, texture layers and splat maps, foliage types and the `.scatter.bin` of their instances, water (waves, color by depth, foam, caustics, reflections; quality and style), atmosphere, volumetric clouds (quality, style, cumulus shape and light), time of day) |
 | `route` | `*.route.json` | scene editor (NPC paths) |
 
 Each definition gives:
@@ -25,6 +25,11 @@ Each definition gives:
 Asset files start with `format`, `version` and `name`, so tools can recognize and migrate them.
 Helpers: `stringifyJson` (readable output, short arrays on one line) and `compactScene` (drops
 empty and default fields).
+
+Shared pieces: `colliderShape` (box, cylinder, sphere, capsule) and `interactionZone` (an area
+where the player can do something: shape, size, trigger, facing, priority, anchor, values for its
+script), used by furniture and by the framework's `Interactable` component; `renderQualities` and
+`renderStyles` for the water and sky looks.
 
 Keyframes and characters (shared by the character editor and, later, the runtime, so both play
 the same thing): `sampleKeyframes` (offset at a time: position added, rotation degrees added, scale

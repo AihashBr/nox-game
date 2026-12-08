@@ -237,7 +237,7 @@ export class Viewport {
   /** Terrains and skies shown for `landscape` and `sky` components, updated every frame. */
   private readonly previews: { instance: GameObject; update(dt: number): void; dispose(): void }[] = [];
   private readonly timer = new Timer();
-  private skyHorizon: Color | null = null;
+  private previewedSky: SkySystem | null = null;
 
   private updatePreviews(dt: number): void {
     for (let index = this.previews.length - 1; index >= 0; index--) {
@@ -268,7 +268,7 @@ export class Viewport {
     let gone = false;
     this.previews.push({
       instance,
-      update: (dt) => model?.update(dt, this.camera, this.skyHorizon ?? undefined),
+      update: (dt) => model?.update(dt, this.camera, this.previewedSky),
       dispose: () => {
         gone = true;
         model?.root.removeFromParent();
@@ -302,14 +302,14 @@ export class Viewport {
     this.world.scene.add(system.root);
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = system.exposure;
-    this.skyHorizon = system.horizon;
+    this.previewedSky = system;
     this.previews.push({
       instance,
       update: (dt) => system.update(dt, this.camera),
       dispose: () => {
         system.root.removeFromParent();
         system.dispose();
-        if (this.skyHorizon === system.horizon) this.skyHorizon = null;
+        if (this.previewedSky === system) this.previewedSky = null;
         this.renderer.toneMapping = NoToneMapping;
         this.renderer.toneMappingExposure = 1;
       },

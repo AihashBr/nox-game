@@ -7,7 +7,7 @@ import { decodeHeights, decodeScatter, encodeHeights, encodeScatter, SplatMaps }
 import { mapSlotOf, isDirectXNormal } from '@nox/editor-kit/textures';
 import { addFoliage, addLayer, autoPaintAll, setResolution, setSize } from '@nox/world-editor/actions';
 import { generateHills, paintLayer, randomGenerator, scatterAdd, scatterFill, sculpt, splatsForLayers, type Brush } from '@nox/world-editor/brush';
-import { guessFoliage } from '@nox/world-editor/presets';
+import { guessFoliage, SKY_PRESETS, WATER_PRESETS } from '@nox/world-editor/presets';
 import { newFoliage, newLayer, newWorld, WorldStore } from '@nox/world-editor/store';
 import { FORMAT_FOLDERS, gameSource, importFile, writeAsset } from './assets';
 import { inspectModel } from './gltf';
@@ -43,12 +43,19 @@ export const worldOp = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('scatter'), foliage: z.string(), at: xz, radius: z.number().gt(0), strength: z.number().min(0).max(1).optional() }),
   z.strictObject({ op: z.literal('clear'), foliage: z.string(), rect: rect.optional(), at: xz.optional(), radius: z.number().gt(0).optional() }),
   z.strictObject({ op: z.literal('remove_foliage'), foliage: z.string() }),
-  water.partial().extend({ op: z.literal('water') }).strict(),
+  water
+    .partial()
+    .extend({ op: z.literal('water'), preset: z.enum(Object.keys(WATER_PRESETS) as [string, ...string[]]).optional() })
+    .strict(),
+  z.strictObject({ op: z.literal('sky'), preset: z.enum(Object.keys(SKY_PRESETS) as [string, ...string[]]) }),
   atmosphere.partial().extend({ op: z.literal('atmosphere') }).strict(),
   clouds.partial().extend({ op: z.literal('clouds') }).strict(),
   worldTime.partial().extend({ op: z.literal('time') }).strict(),
 ]);
 export type WorldOp = z.infer<typeof worldOp>;
+
+/** Steps that change world settings (merged over the current values). */
+const SETTINGS: ReadonlySet<string> = new Set(['water', 'atmosphere', 'clouds', 'time']);
 
 const folderOf = (project: Project, game: string): string => join(gameSource(project, game), FORMAT_FOLDERS.world);
 const bufferOf = (bytes: Buffer): ArrayBuffer => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
@@ -410,7 +417,19 @@ function apply(project: Project, game: string, store: WorldStore, step: WorldOp)
       store.scatter.splice(index, 1);
       return `foliage type ${step.foliage} removed`;
     }
-    case 'water':
+    case 'water': {
+      const { op, preset, ...values } = step;
+      // A preset first, then the values given with it on top (level and enabled are kept).
+      Object.assign(store.world.water, preset === undefined ? {} : WATER_PRESETS[preset], values);
+      return `${op}: ${preset === undefined ? '' : `"${preset}" look, `}${JSON.stringify(values)}`;
+    }
+    case 'sky': {
+      const look = SKY_PRESETS[step.preset];
+      if (look === undefined) throw new Error(`Unknown sky preset "${step.preset}".`);
+      Object.assign(store.world.atmosphere, look.atmosphere);
+      Object.assign(store.world.clouds, look.clouds);
+      return `sky: "${step.preset}" (atmosphere and clouds)`;
+    }
     case 'atmosphere':
     case 'clouds':
     case 'time': {
@@ -440,6 +459,11 @@ export async function editWorld(project: Project, game: string, name: string, op
   const steps: WorldOp[] = ops.map((raw, index) => {
     const parsed = worldOp.safeParse(raw);
     if (!parsed.success) throw new Error(`Step ${index + 1} is invalid, nothing was saved:\n${parsed.error.issues.map((issue) => `- ${issue.path.join('.') || '(step)'}: ${issue.message}`).join('\n')}`);
+    // Zod fills the defaults of partial settings in; keep only what the step gave, so
+    // {op: "water", level: 2} changes the level and nothing else.
+    if (SETTINGS.has(parsed.data.op) && typeof raw === 'object' && raw !== null) {
+      for (const key of Object.keys(parsed.data)) if (!Object.hasOwn(raw, key)) delete (parsed.data as Record<string, unknown>)[key];
+    }
     return parsed.data;
   });
   const done: string[] = [];

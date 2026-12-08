@@ -9,6 +9,12 @@ export default class PlayerBehavior extends Behavior<Player> {
 
   override start(): void {
     this.cameraOffset.copy(this.game.camera.position).sub(this.node.position);
+    // Interaction areas (`interactable` components, furniture) are tested against the player.
+    this.game.interactions.actor = this.node;
+  }
+
+  override end(): void {
+    if (this.game.interactions.actor === this.node) this.game.interactions.actor = null;
   }
 
   override update(dt: number): void {

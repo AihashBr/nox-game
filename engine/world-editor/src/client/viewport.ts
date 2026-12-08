@@ -16,14 +16,13 @@ import {
   type Object3D,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Assets, SkySystem } from '@nox/framework';
+import { Assets, SkySystem, WaterSurface } from '@nox/framework';
 import {
   FoliageRenderer,
   loadLayerTextures,
   terrainGeometry,
   terrainMaterial,
   updateTerrainGeometry,
-  WaterSurface,
   type LayerTextures,
   type TerrainMaterial,
 } from '@nox/framework/internal';
@@ -98,6 +97,9 @@ export class Viewport {
   private readonly random = randomGenerator(Date.now() % 100000);
   private playing = false;
   private fogShown = false;
+  /** Whether the water's copy of the ground heights is out of date. */
+  private waterGround: 'stale' | 'fresh' = 'stale';
+  private waterGroundTime = 0;
   private foliageShown = true;
 
   constructor(private readonly store: WorldStore) {
@@ -125,6 +127,7 @@ export class Viewport {
     this.foliageField = store.field;
     this.scene.add(this.foliage.root);
     this.water = new WaterSurface(world.water, world.terrain.size);
+    this.water.setSky(this.sky);
     this.waterSize = world.terrain.size;
     this.scene.add(this.water.mesh);
 
@@ -241,6 +244,7 @@ export class Viewport {
     const { world } = store;
     if (change.heights !== null) {
       this.heightRange = null;
+      this.waterGround = 'stale';
       if (change.heights === 'all') {
         const old = this.terrain.geometry;
         this.terrain.geometry = terrainGeometry(store.field);
@@ -265,8 +269,10 @@ export class Viewport {
         this.water.mesh.removeFromParent();
         this.water.dispose();
         this.water = new WaterSurface(world.water, world.terrain.size);
+        this.water.setSky(this.sky);
         this.waterSize = world.terrain.size;
         this.scene.add(this.water.mesh);
+        this.waterGround = 'stale';
       }
       this.water.setData(world.water);
       const time = JSON.stringify(world.time);
@@ -644,7 +650,13 @@ export class Viewport {
     this.sky.update(dt, this.camera);
     if (this.playing && Math.floor(hour * 12) !== Math.floor(this.sky.hour * 12)) this.onViewChange();
     this.renderer.toneMappingExposure = this.sky.exposure;
-    this.water.skyColor.copy(this.sky.horizon);
+    // The water's depth follows the terrain, a few times per second while sculpting.
+    const now = performance.now();
+    if (this.waterGround === 'stale' && now - this.waterGroundTime > 300) {
+      this.water.setGround(this.store.field);
+      this.waterGround = 'fresh';
+      this.waterGroundTime = now;
+    }
     this.water.update(dt);
     this.foliage.update(dt, this.camera.position);
     this.renderer.render(this.scene, this.camera);

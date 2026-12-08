@@ -10,6 +10,7 @@ import {
 import { Behavior, type BehaviorClass } from './behavior';
 import { Component, type ComponentClass } from './component';
 import { GameObject, type GameObjectClass } from './game-object';
+import { Interaction, type InteractionClass } from './interactions';
 import { ObjectUI, type ObjectUIClass } from './object-ui';
 import type { Properties } from './properties';
 
@@ -45,6 +46,8 @@ export interface GameModules {
   furniture?: Readonly<Record<string, unknown>>;
   /** Raw JSON of each `worlds/<name>.world.json` (made with the world editor). */
   worlds?: Readonly<Record<string, unknown>>;
+  /** Default export of each `interactions/<action>.interaction.ts` (a class extending `Interaction`). */
+  interactions?: Readonly<Record<string, unknown>>;
   /**
    * URL of each asset file (models, textures, sounds) in `src/game/`, keyed by its project path
    * (`/src/game/vehicles/car.glb`). In a build the files get new names; this maps them.
@@ -182,6 +185,8 @@ export class Registry {
     private readonly buildingFiles: ReadonlyMap<string, BuildingFile>,
     private readonly furnitureFiles: ReadonlyMap<string, FurnitureFile>,
     private readonly worldFiles: ReadonlyMap<string, WorldFile>,
+    /** Interaction scripts by action name (`src/game/interactions/<action>.interaction.ts`). */
+    readonly interactionScripts: ReadonlyMap<string, InteractionClass>,
     /** URL of each asset file by project path; see {@link GameModules.files}. */
     readonly files: Readonly<Record<string, string>>,
   ) {}
@@ -193,7 +198,7 @@ export class Registry {
   static async load(options: { scenes?: boolean } = {}): Promise<Registry> {
     const loadScenes = options.scenes ?? true;
     // Paths are relative to the game's project root.
-    const [objects, behaviors, uis, components, allScenes, vehicles, buildings, furniture, worlds] = await Promise.all([
+    const [objects, behaviors, uis, components, allScenes, vehicles, buildings, furniture, worlds, interactions] = await Promise.all([
       loadAll(import.meta.glob('/src/game/objects/*/*.object.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.behavior.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.ui.ts', { import: 'default' })),
@@ -203,6 +208,7 @@ export class Registry {
       loadAll(import.meta.glob('/src/game/buildings/*.building.json', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/buildings/*.furniture.json', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/worlds/*.world.json', { import: 'default' })),
+      loadAll(import.meta.glob('/src/game/interactions/*.interaction.ts', { import: 'default' })),
     ]);
     // Only URLs (strings) are imported, so loading them eagerly is cheap.
     const files: Record<string, unknown> = import.meta.glob(
@@ -211,7 +217,7 @@ export class Registry {
     );
     if (!isStringRecord(files)) throw new Error('Asset files must import as URLs.');
     const scenes = loadScenes ? allScenes : {};
-    return Registry.fromModules({ objects, behaviors, uis, components, scenes, vehicles, buildings, furniture, worlds, files });
+    return Registry.fromModules({ objects, behaviors, uis, components, scenes, vehicles, buildings, furniture, worlds, interactions, files });
   }
 
   /** Builds a registry from already loaded modules (used by `load()`, tests and tools). */
@@ -258,7 +264,15 @@ export class Registry {
     const furniture = assetFiles(modules.furniture, '.furniture.json', parseFurniture);
     const worlds = assetFiles(modules.worlds, '.world.json', parseWorld);
 
-    return new Registry(objects, components, scenes, vehicles, buildings, furniture, worlds, { ...modules.files });
+    const interactions = new Map<string, InteractionClass>();
+    for (const [path, value] of Object.entries(modules.interactions ?? {})) {
+      const file = path.split('/').at(-1) ?? '';
+      if (!file.endsWith('.interaction.ts')) throw new Error(`${path}: interaction scripts are named "<action>.interaction.ts".`);
+      if (!isSubclass(value, Interaction)) throw new Error(`${path}: the default export must be a class that extends Interaction.`);
+      interactions.set(file.slice(0, -'.interaction.ts'.length), value);
+    }
+
+    return new Registry(objects, components, scenes, vehicles, buildings, furniture, worlds, interactions, { ...modules.files });
   }
 
   /** All object types, sorted by name. */

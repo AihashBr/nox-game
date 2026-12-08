@@ -14,6 +14,8 @@ export interface AssetEditorOptions {
   extraFormats?: readonly { format: AssetFormat; api: string }[];
   /** Folder in `src/game/` holding the files and their assets, e.g. `vehicles`. */
   folder: string;
+  /** Path of the main JSON API, `/__nox/<api>`. Default: the folder (set it when two editors share a folder). */
+  api?: string;
   /** Page of the editor under the editors path, e.g. `vehicle` → `/editor/vehicle`. */
   page: string;
   /** Title of the editor page. */
@@ -39,14 +41,14 @@ async function readBody(request: IncomingMessage): Promise<string> {
 
 /**
  * Vite plugin for an editor that saves `src/game/<folder>/<name>.<format>.json` files: serves the
- * editor page, a JSON API (`/__nox/<folder>`) that lists, reads and saves the files with validation,
+ * editor page, a JSON API (`/__nox/<folder>`, or `/__nox/<api>`) that lists, reads and saves the files with validation,
  * and a file API (`/__nox/<format>-files`) to import models, sounds and animations into the
  * folder. Development only.
  */
 export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
   const { format, folder, pluginName } = options;
   const pagePath = `${options.editorPath ?? '/editor'}/${options.page}`;
-  const api = `/__nox/${folder}`;
+  const api = `/__nox/${options.api ?? folder}`;
   const filesApi = `/__nox/${format}-files`;
   const extraApis = (options.extraFormats ?? []).map((item) => ({ format: item.format, api: `/__nox/${item.api}` }));
   let directory = '';

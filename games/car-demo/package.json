@@ -22,6 +22,7 @@
   "devDependencies": {
     "@nox/building-editor": "*",
     "@nox/character-editor": "*",
+    "@nox/furniture-editor": "*",
     "@nox/scene-editor": "*",
     "@nox/vehicle-editor": "*",
     "@nox/world-editor": "*"

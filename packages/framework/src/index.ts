@@ -1,7 +1,7 @@
 // Public API of the framework. Game code imports from '@nox/framework'.
 export { Assets, type Model } from './assets';
 export { Behavior, type BehaviorClass } from './behavior';
-export { Building, type DoorState } from './building';
+export { Building, colliderDesc, furnitureColliders, type DoorState } from './building';
 export {
   BuildingKit,
   buildingPartOf,
@@ -34,6 +34,20 @@ export { Game, type ComponentSpec, type GameOptions, type SpawnOptions } from '.
 export { GameObject, type GameObjectClass } from './game-object';
 export { GAMEPAD_BUTTONS, GAMEPAD_INPUTS, type GamepadInput } from './gamepad';
 export { Input } from './input';
+export {
+  INTERACT_ACTION,
+  Interactable,
+  Interaction,
+  Interactions,
+  insideZone,
+  ZONE_FLOOR_TOLERANCE,
+  zoneOutline,
+  type InteractionClass,
+  type InteractionEvent,
+  type InteractionHandle,
+  type InteractionSource,
+  type PromptMode,
+} from './interactions';
 export { Landscape, Sky } from './landscape';
 export { loadLandscape, type LandscapeModel } from './landscape-model';
 export { Physics, PHYSICS_STEP, type BodyType } from './physics';
@@ -41,8 +55,9 @@ export type { Lifecycle } from './lifecycle';
 export { ObjectUI, type ObjectUIClass, type UIAnchor } from './object-ui';
 export type { Properties, PropertyValue, Vector3Tuple } from './properties';
 export { RigidBody } from './rigid-body';
-export { formatHour, SkySystem, sunDirection, type SkyData } from './sky';
+export { CLOUD_QUALITY, formatHour, SkySystem, sunDirection, type SkyData } from './sky';
 export { Heightfield } from './terrain';
+export { WATER_QUALITY, WaterSurface, type WaterGround } from './water';
 export {
   Registry,
   type BuildingFile,

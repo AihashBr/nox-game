@@ -19,6 +19,7 @@
     "@nox/editor-kit": "*",
     "@nox/formats": "*",
     "@nox/framework": "*",
+    "@nox/furniture-editor": "*",
     "@nox/world-editor": "*",
     "three": "^0.187.0",
     "tsx": "^4.23.15",

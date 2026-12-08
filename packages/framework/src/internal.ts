@@ -35,4 +35,3 @@ export {
   type TerrainMaterial,
   type TerrainUniforms,
 } from './terrain';
-export { WaterSurface } from './water';

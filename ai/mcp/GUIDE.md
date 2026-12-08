@@ -110,7 +110,35 @@ furniture items in `*.furniture.json`). Show one with the framework's `Building`
 on an object that renders an empty Group: `{ "type": "building", "properties": { "file": "<name>" } }`.
 It adds the geometry and fixed colliders; doors: `building.nearestDoor(position)`,
 `building.toggleDoor(door)`. Make the file with `make_building` from rooms as rectangles, and
-catalog items with `make_furniture`.
+catalog items with `make_furniture` (`zones: "auto"` adds the usual interaction area;
+`colliders: "round"` or a list of shapes). The furniture editor (`/editor/furniture`) edits an
+item's solid shapes and interaction areas by eye.
+
+## Interactions
+
+An area says where the player can do something; a script says what happens. Furniture areas
+come from the furniture editor (or `add_interaction` / `make_furniture` presets: `front`, `around`,
+`seat` and `bed` with an anchor, `walk-in`); scene objects get one with the `interactable`
+component (`components/interactable/interactable.component.ts`:
+`export { Interactable as default } from '@nox/framework';`, properties `action`, `label`, `shape`
+box|round, `size`, `offset`, `rotation`, `trigger` press|enter, `facing`, `priority`). The player's
+behavior sets `this.game.interactions.actor = this.node`. When the player is inside, a prompt shows
+(E / gamepad B / tap) and the script `src/game/interactions/<action>.interaction.ts` runs:
+
+```ts
+import { Interaction, type InteractionEvent } from '@nox/framework';
+
+export default class Sit extends Interaction {
+  override use(event: InteractionEvent): void {
+    const seat = event.anchor(); // world position + facing, or null
+    if (seat !== null) event.actor.position.copy(seat.position);
+    this.game.interactions.notify('You sit down.');
+  }
+}
+```
+
+Also `label(event)`, `canUse(event)`, `enter(event)`, `leave(event)`; `event.data` (the area's
+values), `event.object` / `event.item`. In code: `game.interactions.on(action, { use() {…} })`.
 
 ## Worlds (terrain, foliage, sky)
 
@@ -122,7 +150,10 @@ empty Group: `{ "type": "landscape", "properties": { "file": "<name>" } }` and
 `{ "type": "sky", "properties": { "file": "<name>" } }`. `landscape.heightAt(x, z)` gives the ground
 height; `sky.hour`, `sky.fixed`, `sky.timeScale`, `sky.isNight` control the time of day. Make and
 change worlds with `make_world` / `edit_world` (they write the binary files too); see them with
-`describe_world`.
+`describe_world`. Water and sky looks: `{op:"water", preset:"sea"}` (calm lake, sea, storm,
+tropical, swamp, cartoon) and `{op:"sky", preset:"towering cumulus"}` (clear, fair weather,
+overcast, storm, cartoon), then single values on top. `quality` (`low` … `ultra`) trades looks for
+speed on water and clouds; `style: "stylized"` gives a cartoon look.
 
 ## Scenes
 
@@ -155,9 +186,10 @@ they did and what they guessed), so you never read or write whole asset files:
 | Change a file | `edit_asset`: `set` / `merge` / `add` / `remove` by path; scenes are checked against the code |
 | A car | `make_vehicle` from a model (wheels from node names, facing, mass, seat, door) |
 | A character | `make_character` from a rigged model and animation files (clips go to slots by name) |
-| Furniture | `make_furniture` from a model (footprint, height, category, light) |
+| Furniture | `make_furniture` from a model (footprint, height, category, light, solid shapes, interaction areas) |
+| Interaction areas | `add_interaction` on a furniture item (presets), or the `interactable` component on a scene object |
 | A house | `make_building` from rooms as rectangles: walls, doors, windows, furniture, roof |
-| Terrain | `make_world` / `edit_world` steps: hills, sculpt, plateau, road, layers, auto paint, foliage fill, water, sky, time |
+| Terrain | `make_world` / `edit_world` steps: hills, sculpt, plateau, road, layers, auto paint, foliage fill, water and sky (presets), time |
 | See a terrain | `describe_world` (`map: true` for a height and layer grid; `points` for ground heights) |
 
 Tips:
@@ -177,10 +209,10 @@ Tips:
    (`{"op": "add", "path": "objects", "value": {…}}`) or `write_scene`.
 4. `check_game`, then `npm run check` at the repository root (types, lint, tests).
 5. The person fine-tunes by eye in the editors (`npm run dev` in the game folder, then `/editor`):
-   scene, vehicle, character, building and world editors open the same files.
+   scene, vehicle, character, building, furniture and world editors open the same files.
 
 ## What people do better in the editors
 
 Judging by eye: aligning items to hands in animations, keyframes, the exact look of a terrain,
-fine placement of furniture and props. Make a good first version with the tools, say what to
+fine placement of furniture and props, the exact shape of collision and interaction areas. Make a good first version with the tools, say what to
 check, and let the person adjust it in the editors.

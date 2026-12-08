@@ -117,15 +117,25 @@ of grass tufts stay cheap.
 
 ## Water, sky and time
 
-- **Water**: a sheet at a level over the whole terrain (dig below it for lakes), with shallow and deep colors, opacity and ripples.
-- **Atmosphere**: physically based sky with these settings:
-  - haze, blue scattering, sun glow, exposure, fog;
+- **Water**: a sheet at a level over the whole terrain (dig below it for lakes). Presets (calm
+  lake, sea, storm, tropical, swamp, cartoon) set every value at once; then:
+  - **style** realistic or stylized (flat color bands and cartoon foam), **quality** low (flat,
+    cheapest), medium (waves, sky reflections, caustics), high (mirror reflection of the world) or
+    ultra (also refraction);
+  - shallow and deep colors, opacity, clarity (how deep you can see);
+  - waves: strength, height, length, choppiness, wind direction, speed;
+  - reflections, refraction, sun glints, foam (shore and crests) and its color, caustics (light
+    patterns on the ground below), color bands (stylized).
+- **Atmosphere**: physically based sky with these settings (presets: clear, fair weather,
+  towering cumulus, overcast, storm, cartoon set the atmosphere and the clouds together):
+  - style (realistic or stylized bands), haze, blue scattering, sun glow, exposure, saturation, fog;
   - sun size, sunlight, sky light, stars, moonlight.
-- **Clouds**: ray-marched volumetric clouds with these settings:
-  - coverage, density, shape size, detail, color;
+- **Clouds**: volumetric clouds, ray-marched at a lower resolution and blended over frames:
+  - style (realistic or stylized), quality (low … ultra) and resolution;
+  - coverage, density, shape size, detail, anvil (towering tops spread out), high cirrus, color;
   - base height and thickness;
-  - wind speed and direction;
-  - quality (steps).
+  - cloud light: absorption, silver lining, ambient, shadow color, shadows on the ground;
+  - wind speed and direction.
 - **Time of Day**:
   - the start hour;
   - **Fixed time** (no day/night cycle) or the length of a whole day in real minutes;
