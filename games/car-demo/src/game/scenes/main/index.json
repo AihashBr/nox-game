@@ -4,27 +4,72 @@
   "folders": ["Environment", "Gameplay", "Props"],
   "objects": [
     { "type": "sun", "name": "Sun", "folder": "Environment", "position": [10, 20, 10] },
-    { "type": "ground", "name": "Ground", "folder": "Environment", "properties": { "size": 80 } },
+    {
+      "type": "ground",
+      "name": "Ground",
+      "folder": "Environment",
+      "position": [0, -0.01, 0],
+      "properties": { "size": 80 },
+      "components": [
+        {
+          "type": "rigid-body",
+          "properties": { "type": "fixed", "size": [80, 0.02, 80] }
+        }
+      ]
+    },
     {
       "type": "car",
       "name": "Player",
       "folder": "Gameplay",
+      "position": [14.084, 0, 19.842],
       "properties": { "color": "#d62828" },
-      "components": [{ "type": "speed", "properties": { "max": 14, "acceleration": 10 } }]
+      "components": [
+        {
+          "type": "speed",
+          "properties": { "max": 14, "acceleration": 10 }
+        }
+      ]
     },
-    { "type": "follow-camera", "name": "Camera", "folder": "Gameplay", "properties": { "target": "Player" } },
+    {
+      "type": "follow-camera",
+      "name": "Camera",
+      "folder": "Gameplay",
+      "properties": { "target": "Player" }
+    },
     { "type": "hud", "name": "HUD", "folder": "Gameplay" },
     {
       "type": "crate",
       "name": "Tower",
       "folder": "Props",
       "position": [4, 0.5, -8],
-      "components": [{ "type": "spin", "properties": { "speed": 45 } }],
+      "components": [
+        {
+          "type": "spin",
+          "properties": { "speed": 45 }
+        }
+      ],
       "children": [
-        { "type": "crate", "name": "Tower top", "position": [0, 0.8, 0], "properties": { "size": 0.6, "color": "#e9c46a" } }
+        {
+          "type": "crate",
+          "name": "Tower top",
+          "position": [0, 0.8, 0],
+          "properties": { "size": 0.6, "color": "#e9c46a" }
+        }
       ]
     },
-    { "type": "crate", "name": "Crate", "folder": "Props", "position": [-5, 0.5, -12], "rotation": [0, 30, 0] },
-    { "type": "crate", "name": "Big crate", "folder": "Props", "position": [-8, 1, 4], "properties": { "size": 2, "color": "#6d597a" } }
+    {
+      "type": "crate",
+      "name": "Crate",
+      "folder": "Props",
+      "position": [-5, 0.5, -12],
+      "rotation": [0, 30, 0]
+    },
+    {
+      "type": "crate",
+      "name": "Big crate",
+      "folder": "Props",
+      "position": [-8, 1, 4],
+      "properties": { "size": 2, "color": "#6d597a" }
+    }
   ]
 }

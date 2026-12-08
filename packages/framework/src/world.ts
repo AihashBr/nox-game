@@ -1,4 +1,4 @@
-import { MathUtils, Object3D, Scene } from 'three';
+import { BufferGeometry, MathUtils, Material, Object3D, Scene, Texture } from 'three';
 import type { SceneObject } from '@nox/formats';
 import type { Game } from './game';
 import { GameObject, type ObjectState } from './game-object';
@@ -24,6 +24,24 @@ export interface Blueprint {
 export interface WorldHost {
   readonly game: Game;
   readonly uiLayer: HTMLElement;
+}
+
+/**
+ * Frees the GPU resources (geometries, materials, textures) of a detached node and its
+ * descendants. Safe for shared resources: three.js re-uploads them if they are used again.
+ */
+function disposeResources(root: Object3D): void {
+  root.traverse((node) => {
+    const { geometry, material } = node as Object3D & { geometry?: unknown; material?: unknown };
+    if (geometry instanceof BufferGeometry) geometry.dispose();
+    for (const item of Array.isArray(material) ? material : [material]) {
+      if (!(item instanceof Material)) continue;
+      for (const value of Object.values(item)) {
+        if (value instanceof Texture) value.dispose();
+      }
+      item.dispose();
+    }
+  });
 }
 
 /**
@@ -142,7 +160,10 @@ export class World {
       state.ui.end();
       state.ui.element.remove();
     }
-    state.node?.removeFromParent();
+    if (state.node !== null) {
+      state.node.removeFromParent();
+      disposeResources(state.node);
+    }
 
     if (state.parent !== null) {
       const siblings = state.parent.runtimeState.children;

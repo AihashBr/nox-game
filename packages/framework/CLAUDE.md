@@ -9,6 +9,9 @@ Project-wide rules: `../../CLAUDE.md`. User docs: `README.md` (keep it in sync w
 src/
 ├── index.ts        public API ('@nox/framework')
 ├── internal.ts     building blocks for tools ('@nox/framework/internal'): World, parseScene…
+├── assets.ts       Assets (game.assets): glTF loading with a cache; clones per call
+├── physics.ts      Physics (game.physics): Rapier world, fixed 60 Hz step, syncs nodes
+├── rigid-body.ts   RigidBody component (dynamic / fixed / kinematic; box, sphere, capsule)
 ├── game.ts         Game: renderer, camera, input, UI layer, loop, scenes, spawn/find
 ├── world.ts        World: objects, create/destroy, lifecycle phases; host = null in the editor
 ├── registry.ts     Registry: discovers src/game/** of the running game via import.meta.glob;
@@ -44,7 +47,8 @@ src/
 
 ## Not done yet
 
-Asset loading (GLTF, textures, audio), physics (proposal: Rapier), mouse/touch/gamepad and
+Audio, loading of textures on their own, physics extras (joints, raycasts, collision events,
+kinematic character controller, vehicle controller, nested bodies), mouse/touch/gamepad and
 action mapping, runtime `addComponent()`, events between objects, prefabs, the generic
 `character` / `npc` / `vehicle` / `building` runtime pieces for the editors' files.
 

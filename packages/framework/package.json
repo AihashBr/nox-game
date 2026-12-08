@@ -13,6 +13,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@dimforge/rapier3d-compat": "~0.12.0",
     "@nox/formats": "*",
     "three": "^0.187.0"
   }

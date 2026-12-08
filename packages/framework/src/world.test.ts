@@ -1,4 +1,4 @@
-import { Group, type Object3D } from 'three';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, type Object3D } from 'three';
 import { describe, expect, it } from 'vitest';
 import { Behavior } from './behavior';
 import { Component } from './component';
@@ -151,5 +151,37 @@ describe('World', () => {
     world.update(0.016);
     expect(log.filter((line) => line.startsWith('start') || line.startsWith('update'))).toEqual([]);
     expect(() => world.objects[0]?.game).toThrow('not available in the editor');
+  });
+
+  it('disposes geometries and materials of destroyed objects', () => {
+    class Solid extends GameObject {
+      override properties = {};
+      readonly geometry = new BoxGeometry();
+      readonly material = new MeshStandardMaterial();
+      render(): Object3D {
+        return new Group().add(new Mesh(this.geometry, this.material));
+      }
+    }
+    const solidModules: GameModules = {
+      ...modules,
+      objects: { ...modules.objects, '/src/game/objects/solid/solid.object.ts': Solid },
+    };
+    const world = new World(Registry.fromModules(solidModules), host);
+    const solid = world.create({
+      type: world.registry.objectType('solid'),
+      name: 'S',
+      position: undefined,
+      rotation: undefined,
+      scale: undefined,
+      properties: {},
+      components: [],
+      children: [],
+    }) as Solid;
+    let disposed = 0;
+    solid.geometry.addEventListener('dispose', () => disposed++);
+    solid.material.addEventListener('dispose', () => disposed++);
+    solid.destroy();
+    world.flushDestroyed();
+    expect(disposed).toBe(2);
   });
 });

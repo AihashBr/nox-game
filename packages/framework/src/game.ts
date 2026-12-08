@@ -1,8 +1,10 @@
 import { Color, PerspectiveCamera, Vector3, WebGLRenderer } from 'three';
 import type { Scene as SceneData } from '@nox/formats';
+import { Assets } from './assets';
 import type { ComponentClass } from './component';
 import type { GameObject, GameObjectClass } from './game-object';
 import { Input } from './input';
+import { Physics } from './physics';
 import type { PropertyValue, Vector3Tuple } from './properties';
 import { Registry } from './registry';
 import { installStyles } from './styles';
@@ -13,6 +15,8 @@ export interface GameOptions {
   container: HTMLElement;
   /** Name of the first scene: a folder in `src/game/scenes/`. */
   startScene: string;
+  /** Gravity, in m/s². Defaults to `[0, -9.81, 0]`. */
+  gravity?: Vector3Tuple;
   /** Registry to use. Defaults to the game files discovered in `src/game/`. */
   registry?: Registry;
 }
@@ -46,6 +50,10 @@ export class Game {
   readonly camera = new PerspectiveCamera(60, 1, 0.1, 1000);
   readonly renderer: WebGLRenderer;
   readonly input: Input;
+  /** Loads and caches models. */
+  readonly assets = new Assets();
+  /** The physics simulation. Add `RigidBody` components to objects to use it. */
+  readonly physics: Physics;
   readonly world: World;
 
   private readonly uiLayer: HTMLDivElement;
@@ -60,8 +68,10 @@ export class Game {
   private constructor(
     private readonly options: GameOptions,
     registry: Registry,
+    physics: Physics,
   ) {
     const { container } = options;
+    this.physics = physics;
     installStyles();
 
     this.renderer = new WebGLRenderer({ antialias: true });
@@ -84,7 +94,8 @@ export class Game {
   /** Loads every object, component and scene of the game, then creates the game. */
   static async create(options: GameOptions): Promise<Game> {
     const registry = options.registry ?? (await Registry.load());
-    return new Game(options, registry);
+    const physics = await Physics.create(options.gravity);
+    return new Game(options, registry, physics);
   }
 
   /** The three.js scene. */
@@ -184,6 +195,7 @@ export class Game {
     this.stop();
     this.world.clear();
     this.input.dispose();
+    this.physics.dispose();
     this.resizeObserver.disconnect();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -197,6 +209,7 @@ export class Game {
 
     this.world.startNewObjects();
     this.world.update(dt);
+    this.physics.step(dt);
     this.updateUIs(dt);
     this.world.flushDestroyed();
 

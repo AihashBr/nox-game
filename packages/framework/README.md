@@ -16,7 +16,7 @@ From the repository root:
 ```sh
 npm install                         # once
 npm run nox -- new game my-game     # creates games/my-game from templates/game
-npm run dev -w @nox/game-my-game    # the game at /, the scene editor at /editor
+npm run dev -w @nox/game-my-game    # the game at /, the editors at /editor
 ```
 
 The page reloads every time you save a file. Useful commands (repository root):
@@ -36,7 +36,7 @@ The page reloads every time you save a file. Useful commands (repository root):
 games/my-game/
 ├── index.html                 ← the page; loads src/main.ts
 ├── package.json               ← depends on @nox/framework (this package)
-├── vite.config.ts             ← adds the scene editor at /editor in dev
+├── vite.config.ts             ← adds the editors (/editor) in dev
 └── src/
     ├── main.ts                ← boots the game (start scene, or ?scene=<name>)
     ├── style.css
@@ -187,7 +187,7 @@ const spin = this.object.getComponent(Spin);       // Spin | undefined
 - Only `type` is required. `name` defaults to the type.
 - `folder` (e.g. `"Enemies/Wave 1"`) and the top-level `folders` list only organize objects in
   the scene editor; they do not affect the game.
-- Edit scenes visually with the scene editor: run the game with `npm run dev` and open `/editor`.
+- Edit scenes visually with the scene editor: run the game with `npm run dev` and open `/editor/scene`.
   The full format is in `packages/formats` (JSON Schema: `schemas/scene.schema.json`, which also
   gives autocompletion in VS Code).
 - `rotation` is in **degrees**. Transform values you omit keep what `render()` set.
@@ -210,6 +210,48 @@ const crate = this.game.spawn(Crate, {
 
 crate.destroy(); // removed at the end of the frame; end() is called
 ```
+
+## Loading models (glTF)
+
+`game.assets` loads `.gltf` / `.glb` files. Each URL is downloaded once; every call returns an
+independent copy (skeletons included), so many objects can use the same model. Files in the
+game's `public/` folder are served from the root (`public/models/car.glb` is `/models/car.glb`).
+
+```ts
+// car.behavior.ts
+override start(): void {
+  void this.game.assets.model('/models/car.glb').then(({ scene }) => this.object.node.add(scene));
+}
+```
+
+`render()` is synchronous, so models are added from `start()` (or earlier with
+`await game.assets.preload([...])`). Assets are freed when the object is destroyed.
+
+## Physics
+
+Physics uses [Rapier](https://rapier.rs/) and is always on: `game.physics`. Objects take part by
+having a `RigidBody` component. Expose it in your game with a one-line file,
+`components/rigid-body/rigid-body.component.ts`:
+
+```ts
+export { RigidBody as default } from '@nox/framework';
+```
+
+```json
+{ "type": "ground", "position": [0, -0.01, 0],
+  "components": [{ "type": "rigid-body", "properties": { "type": "fixed", "size": [80, 0.02, 80] } }] }
+```
+
+- `type`: `dynamic` (gravity and collisions move it), `fixed` (never moves) or `kinematic`
+  (your code moves the node; it pushes dynamic bodies).
+- `shape`: `box` (`size` = full width, height, depth), `sphere` (`radius`) or `capsule`.
+- `friction`, `restitution` (bounciness).
+- The collider is centered on the object's position, and the object must be a direct child of the
+  scene (not nested in another object). Dynamic bodies overwrite the node's position and rotation,
+  so do not also move them from code (no `Spin` on a dynamic crate).
+- The simulation runs at a fixed 60 Hz step whatever the frame rate. Use
+  `this.object.requireComponent(RigidBody).rapierBody` for forces and velocity, and
+  `gravity: [x, y, z]` in `Game.create()` options to change gravity.
 
 ## Frame order
 

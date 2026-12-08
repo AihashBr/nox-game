@@ -2,7 +2,7 @@ import { MathUtils, Vector3 } from 'three';
 import { Behavior } from '@nox/framework';
 import Lifetime from '../../components/lifetime/lifetime.component';
 import Speed from '../../components/speed/speed.component';
-import Spin from '../../components/spin/spin.component';
+import RigidBody from '../../components/rigid-body/rigid-body.component';
 import Crate from '../crate/crate.object';
 import type Car from './car.object';
 
@@ -35,14 +35,14 @@ export default class CarBehavior extends Behavior<Car> {
   }
 
   private dropCrate(): void {
-    const behind = new Vector3(0, 0.4, 2.2).applyQuaternion(this.node.quaternion).add(this.node.position);
+    const behind = new Vector3(0, 1.2, 2.2).applyQuaternion(this.node.quaternion).add(this.node.position);
     const color = CRATE_COLORS[Math.floor(Math.random() * CRATE_COLORS.length)] ?? '#ffffff';
     this.game.spawn(Crate, {
       name: 'Dropped crate',
       position: behind.toArray(),
       properties: { size: 0.8, color },
       components: [
-        { type: Spin, properties: { speed: 180 } },
+        { type: RigidBody, properties: { size: [0.8, 0.8, 0.8], restitution: 0.3 } },
         { type: Lifetime, properties: { seconds: 8 } },
       ],
     });
