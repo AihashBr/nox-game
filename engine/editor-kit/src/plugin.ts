@@ -166,15 +166,22 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
       });
     },
 
-    hotUpdate({ file }) {
-      const path = resolve(file);
-      if (!savedByEditor.has(path)) return undefined;
-      // Saved by the editor, which already shows this state: skip the usual reload of the editor
-      // page and tell game pages instead. Forget the file a little later (one save can be seen
-      // as more than one change, e.g. create then update).
-      setTimeout(() => savedByEditor.delete(path), 2000);
-      this.environment.hot.send({ type: 'custom', event: ASSET_SAVED_EVENT, data: { file: path } });
-      return [];
+    hotUpdate: {
+      // Last, so the modules added by other plugins are dropped too: on a new file, Vite's glob
+      // plugin adds the registry (it globs every asset in src/game/), which would reload the page.
+      order: 'post',
+      handler({ file, modules }) {
+        const path = resolve(file);
+        if (!savedByEditor.has(path)) return undefined;
+        // Still invalidated, so game pages that reload get the new state (e.g. a new file in a glob).
+        for (const module of modules) this.environment.moduleGraph.invalidateModule(module);
+        // Saved by the editor, which already shows this state: skip the usual reload of the editor
+        // page and tell game pages instead. Forget the file a little later (one save can be seen
+        // as more than one change, e.g. create then update).
+        setTimeout(() => savedByEditor.delete(path), 2000);
+        this.environment.hot.send({ type: 'custom', event: ASSET_SAVED_EVENT, data: { file: path } });
+        return [];
+      },
     },
   };
 }

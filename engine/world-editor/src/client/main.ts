@@ -134,6 +134,7 @@ async function main(): Promise<void> {
     try {
       await saveWorld(store, savedAs);
       savedAs = store.fileName;
+      history.replaceState(null, '', `?world=${encodeURIComponent(store.fileName)}`);
       say(`Saved ${store.fileName}.world.json (heights, painted layers and ${store.scatter.reduce((sum, list) => sum + list.length / 4, 0).toLocaleString('en')} models).`);
       store.files = await request<string[]>(FILES_API);
       fillPicker(await listWorlds());

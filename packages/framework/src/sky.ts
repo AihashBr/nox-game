@@ -623,7 +623,7 @@ export class SkySystem {
       this.light.intensity = 3.2 * atmosphere.sunIntensity * MathUtils.smoothstep(sun.y, -0.02, 0.18) * (0.35 + 0.65 * max);
     } else {
       this.light.color.set('#9db4ff');
-      this.light.intensity = 0.32 * moonUp;
+      this.light.intensity = 0.75 * moonUp;
     }
     const cloudLight = u['cloudLight']?.value as Color | undefined;
     cloudLight?.copy(this.light.color).multiplyScalar(useSun ? this.light.intensity * 0.5 : this.light.intensity * 0.6);
@@ -636,8 +636,9 @@ export class SkySystem {
     ambientCloud?.copy(zenith).multiplyScalar(0.9).add(new Color(0.012, 0.016, 0.03).multiplyScalar(night));
     const peak = Math.max(ambientDay.r, ambientDay.g, ambientDay.b, 1e-6);
     this.ambient.color.copy(ambientDay.multiplyScalar(1 / peak)).lerp(new Color('#3a4a78'), night);
-    this.ambient.groundColor.set('#5d5140').lerp(new Color('#14161f'), night);
-    this.ambient.intensity = atmosphere.ambient * (0.08 + 1.05 * day + 0.1 * moonUp * night);
+    this.ambient.groundColor.set('#5d5140').lerp(new Color('#222838'), night);
+    // Night stays dim but readable: a blue sky light, more with the moon up.
+    this.ambient.intensity = atmosphere.ambient * (0.08 + 1.05 * day + (0.3 + 0.35 * moonUp) * night);
 
     // Fog: the tone-mapped color of the horizon in front of the camera.
     const forward = camera.getWorldDirection(this.scratch.dir);
