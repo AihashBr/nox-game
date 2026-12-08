@@ -4,9 +4,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compactScene, describeIssues, parseFormat, stringifyJson } from '@nox/formats';
 import type { Plugin, ViteDevServer } from 'vite';
+import { hubEntries, hubHtml } from './hub';
 
 export interface SceneEditorOptions {
-  /** URL path of the editor. Default: `/editor`. */
+  /** URL path of the editors page. The scene editor is at `<path>/scene`. Default: `/editor`. */
   path?: string;
 }
 
@@ -45,11 +46,12 @@ function send(response: ServerResponse, status: number, body: unknown): void {
 }
 
 /**
- * Vite plugin: serves the scene editor at `/editor` during `vite dev` and lets it save
+ * Vite plugin: serves the editors page at `/editor` and the scene editor at `/editor/scene` during `vite dev` and lets it save
  * `src/game/scenes/<name>/index.json`. It does nothing in production builds.
  */
 export function noxSceneEditor(options: SceneEditorOptions = {}): Plugin {
   const editorPath = options.path ?? '/editor';
+  const scenePath = `${editorPath}/scene`;
   const savedByEditor = new Set<string>();
   let scenesDir = '';
 
@@ -133,6 +135,11 @@ export function noxSceneEditor(options: SceneEditorOptions = {}): Plugin {
           return;
         }
         if (url.pathname === editorPath || url.pathname === `${editorPath}/`) {
+          response.setHeader('Content-Type', 'text/html');
+          response.end(hubHtml(hubEntries(editorPath)));
+          return;
+        }
+        if (url.pathname === scenePath || url.pathname === `${scenePath}/`) {
           server
             .transformIndexHtml(url.pathname, editorHtml())
             .then((html) => {

@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@nox/editor-kit": "*",
     "@nox/formats": "*",
     "@nox/framework": "*",
     "three": "^0.187.0"

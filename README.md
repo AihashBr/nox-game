@@ -5,7 +5,7 @@ An open-source repository of browser games, together with the tools to make them
 - **Nox framework** — a small TypeScript framework for 3D games on top of three.js. Objects,
   Unity-like components and JSON scenes; your code runs in `start`, `update`, `end`.
 - **Engine** — visual tools. The **scene editor** works today; character, vehicle and building
-  editors and the Nox Studio desktop app are designed.
+  editors are designed.
 - **AI tools** — an MCP server so AI assistants can create and change games safely, leaving
   the hands-on work (placing, aligning, tuning) to the editors.
 - **Games** — each in its own folder, starting with a car demo.
@@ -16,7 +16,7 @@ Requirements: [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
 
 ```sh
 npm install
-npm run dev                  # car demo: game at http://localhost:5173/, editor at /editor
+npm run dev                  # car demo: game at http://localhost:5173/, editors at /editor
 ```
 
 Make your own game:
@@ -34,7 +34,10 @@ packages/
   formats/       @nox/formats — file formats (scenes, characters, vehicles, buildings, routes)
   cli/           @nox/cli — `npm run nox -- …`: create games/objects/components/scenes, check
 engine/
-  scene-editor/  the scene editor (Vite plugin, /editor)
+  scene-editor/  the scene editor (Vite plugin: /editor lists the editors, /editor/scene)
+  vehicle-editor/ the vehicle editor (/editor/vehicle)
+  character-editor/ the character editor (/editor/character)
+  editor-kit/    code shared by the editors
   README.md      design of every tool and the roadmap
 templates/game/  starting point for new games
 games/           the games
@@ -46,6 +49,8 @@ ai/mcp/          MCP server for AI assistants
 - [Framework](packages/framework/README.md) — how to write a game
 - [Engine](engine/README.md) — editors, their design and the roadmap
 - [Scene editor](engine/scene-editor/README.md)
+- [Vehicle editor](engine/vehicle-editor/README.md)
+- [Character editor](engine/character-editor/README.md)
 - [File formats](packages/formats/README.md)
 - [MCP server](ai/mcp/README.md) and the [AI guide](ai/mcp/GUIDE.md)
 - [Contributing](CONTRIBUTING.md)

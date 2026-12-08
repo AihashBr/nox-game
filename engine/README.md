@@ -25,10 +25,9 @@ configurable components, so nothing generated has to be edited by hand.
 | Tool | Folder | Status | Saves | Used at runtime by |
 |---|---|---|---|---|
 | Scene editor | [`scene-editor/`](scene-editor/README.md) | ✅ working | `scenes/<name>/index.json` | `Game` (loads scenes) |
-| Character editor | `character-editor/` | 📐 designed | `*.character.json` | `character` / `npc` components (planned) |
-| Vehicle editor | `vehicle-editor/` | 📐 designed | `*.vehicle.json` | `vehicle` component (planned) |
+| Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (no attachments yet) | `*.character.json` | `character` / `npc` components (planned) |
+| Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `vehicle` component (planned) |
 | Building editor | `building-editor/` | 📐 designed | `*.building.json` | `building` object (planned) |
-| Nox Studio | `studio/` | 📐 designed | — | desktop app hosting every tool |
 
 "Designed" means the file format already exists in `@nox/formats` (with tests and a JSON Schema)
 and the editor is specified below.
@@ -37,14 +36,9 @@ and the editor is specified below.
 
 - **Each tool is a web app** (TypeScript, three.js, Vite) in its own folder. It runs in the
   browser during development, which keeps it fast to build and easy to debug.
-- **Nox Studio** packages all tools in one desktop app with [Electron](https://www.electronjs.org/),
-  the same approach as VS Code (HTML/CSS/TypeScript inside a native window). One app with a tool
-  per tab is simpler to install and lets tools share open files, the asset browser and the AI
-  panel. Studio opens a game folder and runs its dev server, so the editors show the game's real
-  objects.
-- **Executables are not committed.** Binaries are large and change on every build, which bloats
-  git history. CI builds Studio for Windows, macOS and Linux and attaches the installers to a
-  GitHub Release. Each tool folder keeps its source and a `README.md`.
+- **No desktop app.** Each tool is served by the game's own Vite dev server and saves files
+  through a plugin of that server (the browser itself cannot write to disk). Nothing to install
+  besides the project. Each tool folder keeps its source and a `README.md`.
 - **Shared editor kit** (`editor-kit/`, planned): viewport, orbit camera, gizmo, inspector widgets,
   undo/redo and file access, extracted from the scene editor when the second editor is built.
 
@@ -89,7 +83,7 @@ Format: `character` in `@nox/formats` (`*.character.json`).
 - Saves `*.character.json`. At runtime a `character` component (player controller) or an `npc`
   component (AI) reads it.
 
-## Vehicle editor (designed)
+## Vehicle editor (working, see its README)
 
 Format: `vehicle` in `@nox/formats` (`*.vehicle.json`).
 
@@ -102,6 +96,8 @@ Format: `vehicle` in `@nox/formats` (`*.vehicle.json`).
   positions, doors (pick the door mesh, place the hinge, preview the opening angle), and the
   character animations used to enter and exit.
 - Camera settings for driving.
+- **Deformation** level (how much the body dents) and **engine sound** (base sound, pitch range).
+- Door entry: where the character stands when the enter animation starts, and which way it faces.
 - 4 wheels for now; trucks with more axles will come as format version 2.
 
 ## Building editor (designed)
@@ -123,18 +119,17 @@ Format: `building` in `@nox/formats` (`*.building.json`).
 
 - **Prefabs**: save a configured object (type, properties, components) as `*.prefab.json` and
   reuse it in any scene.
-- **Asset browser** in Studio with thumbnails of models, textures and sounds.
+- **Asset browser** in the editors with thumbnails of models, textures and sounds.
 - **Shared material library** used by every tool.
-- **AI panel** in Studio: chat with an assistant that already knows the open game and the
+- **AI panel** in the editors: chat with an assistant that already knows the open game and the
   selection, through the MCP server.
 - **Terrain editor**: sculpt and paint terrain (later).
 
 ## Roadmap
 
-1. Framework: asset loading (GLTF, textures, audio) and physics — the asset editors need both.
-   Physics engine: [Rapier](https://rapier.rs/) is the proposal (TypeScript-friendly API,
-   character controller and ray-cast vehicle controller built in); ammo.js remains an option.
-2. Extract `editor-kit/` from the scene editor and create Nox Studio (Electron) around it.
-3. Vehicle editor and the `vehicle` component.
-4. Character editor, `character` / `npc` components, routes in the scene editor.
+1. ✅ Framework: glTF loading and physics ([Rapier](https://rapier.rs/), fixed step, `RigidBody`).
+   Still missing: audio, standalone textures, Rapier's character and vehicle controllers.
+2. `editor-kit/` (started: DOM helpers, form fields, dialogs, the asset editor plugin); move the viewport, gizmo and undo/redo into it.
+3. ✅ Vehicle editor. Still missing: the `vehicle` component (runtime), test drive, undo/redo.
+4. ✅ Character editor (T-pose model, animation slots, movement, camera, NPC). Still missing: attachments, bone adjustments, test mode, the `character` / `npc` components, routes in the scene editor.
 5. Building editor and the `building` object.

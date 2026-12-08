@@ -39,7 +39,7 @@ export class Explorer {
       h(
         'header',
         { class: 'panel-header' },
-        h('span', { text: 'Scene' }),
+        h('span', {}, h('a', { class: 'back', text: '← Editors', title: 'All editors', attrs: { href: '/editor' } }), ' · Scene'),
         h('button', { class: 'icon', text: '+ Folder', title: 'New folder', on: { click: () => this.newFolder() } }),
       ),
       this.tree,

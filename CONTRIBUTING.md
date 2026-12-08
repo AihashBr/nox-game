@@ -28,7 +28,7 @@ npm run check        # types, lint and tests must pass
 ```sh
 npm run nox -- new game my-game
 npm run nox -- new object my-game enemy --ui
-npm run dev -w @nox/game-my-game     # /editor to build scenes
+npm run dev -w @nox/game-my-game     # /editor lists the editors; /editor/scene builds scenes
 npm run nox -- check my-game
 ```
 

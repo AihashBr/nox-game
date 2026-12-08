@@ -1,0 +1,6 @@
+.slot { margin: 4px 0; padding: 0 8px 6px; border: 1px solid var(--border); border-radius: 4px; }
+.slot > summary { cursor: pointer; padding: 5px 0; display: flex; justify-content: space-between; gap: 8px; }
+.slot .empty { color: var(--muted); }
+.slot .filled { color: #6cc070; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 180px; }
+.slot .status { display: block; margin-top: 4px; }
+.pad { padding: 10px; }

@@ -12,13 +12,13 @@ that in the editors; the AI writes code. The owner asked for: a scene editor, a 
 (animation slots, attachments with per-animation keyframes, animation tweaks, player/NPC settings,
 routes with stop points), a vehicle editor (4 wheels with suspension, enterable, doors, seats,
 enter/exit animations) and a building editor (walls, doors, windows, textures, normal maps),
-working like VS Code (web tech in a desktop app). The owner explicitly allowed going beyond.
+as web tools (a desktop app was considered and dropped). The owner explicitly allowed going beyond.
 
 ## Decisions
 
-- Each tool is a web app (TypeScript, three.js, Vite) in its own folder, usable in the browser
-  during development; **Nox Studio** (`studio/`, Electron) will host all tools in one app.
-- Executables are built by CI and published as GitHub Releases, never committed.
+- Each tool is a web app (TypeScript, three.js, Vite) in its own folder, served by the game's dev
+  server and saving files through a dev-server plugin. There is no desktop app (Electron / Nox
+  Studio was dropped by the owner).
 - Every tool saves JSON in a format from `@nox/formats` (validated, with JSON Schema); the
   runtime reads it through generic components. Tools never generate code people must edit.
 - The scene editor shows folders only (no hierarchy): objects build their internal hierarchy
@@ -27,13 +27,29 @@ working like VS Code (web tech in a desktop app). The owner explicitly allowed g
 
 ## Scene editor (`scene-editor/`, working)
 
-Vite plugin (`noxSceneEditor()`, dev only) serving `/editor` and the `/__nox/scenes` API.
+Vite plugin (`noxSceneEditor()`, dev only) serving the editors page at `/editor` (`hub.ts`: one card per editor, planned ones marked
+"Coming soon"), the scene editor at `/editor/scene` and the `/__nox/scenes` API. A new editor adds
+its entry to `hubEntries()`.
 The client runs in the game's dev server, uses `Registry.load({ scenes: false })` and a
 `World` with host `null` to render real objects without running behaviors. Saves through the
 API (validated, `compactScene` + `stringifyJson`); the plugin suppresses the editor's own hot
 reload and emits `nox:scene-saved` so game pages reload. See `scene-editor/README.md`.
 
+## Vehicle editor (`vehicle-editor/`, working)
+
+Same pattern: Vite plugin `noxVehicleEditor()` serving `/editor/vehicle` and `/__nox/vehicles`
+(`src/game/vehicles/<name>.vehicle.json`, validated with `@nox/formats`). Self-contained client
+(own viewport and panel) using `@nox/editor-kit` for fields, dialogs and the server plugin. See its README.
+
+## Character editor (`character-editor/`, working)
+
+Same pattern as the vehicle editor (`assetEditorPlugin` from `@nox/editor-kit/plugin`): serves
+`/editor/character`, `/__nox/characters` and `/__nox/character-files`, files in
+`src/game/characters/`. The model is the T-pose; animation slots hold animation-only files that
+play on it. See its README.
+
 ## Next
 
-Follow the roadmap in `README.md`: framework asset loading + physics, `editor-kit/` extracted
-from the scene editor, Nox Studio, then the vehicle, character and building editors.
+Follow the roadmap in `README.md`: finish `editor-kit/` (viewport, gizmo, undo/redo shared by the editors),
+the runtime `vehicle` and `character` / `npc` components, character attachments, then the building editor (framework assets and
+physics are done; the vehicle editor works).

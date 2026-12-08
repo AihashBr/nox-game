@@ -1,0 +1,20 @@
+{
+  "name": "@nox/editor-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Code shared by the Nox editors: DOM helpers, form fields, dialogs and the asset editor Vite plugin.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./base.css": "./src/base.css",
+    "./plugin": "./src/plugin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/formats": "*"
+  }
+}

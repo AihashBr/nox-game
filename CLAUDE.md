@@ -18,7 +18,7 @@ Portuguese; answer in their language, but write English into the repository.)
 packages/framework/   @nox/framework — TypeScript runtime on three.js (see its CLAUDE.md)
 packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, route
 packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games (used by the MCP server)
-engine/               visual tools; scene-editor/ works, others designed (see engine/CLAUDE.md)
+engine/               visual tools; scene-editor/, vehicle-editor/ and character-editor/ work, building editor designed (see engine/CLAUDE.md)
 templates/game/       template copied by `nox new game`
 games/<name>/         one game per folder (games/car-demo is the example)
 ai/mcp/               MCP server "nox" (registered in .mcp.json) + GUIDE.md for AI assistants
@@ -28,7 +28,7 @@ hub/                  (planned) website listing all games
 ```
 @nox/formats ──► @nox/framework ──► games/*  ──listed in──► hub (planned)
       │                 │
-      ├──► engine/scene-editor (Vite plugin in each game)
+      ├──► engine/scene-editor, engine/vehicle-editor, engine/character-editor (Vite plugins in each game)
       └──► @nox/cli ──► ai/mcp
 ```
 
@@ -49,14 +49,15 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 ### Decided
 
 - Monorepo (npm workspaces); framework as a shared package, games depend on it.
+- Physics: Rapier, fixed 60 Hz step, via the `RigidBody` component (`game.physics`).
 - Own framework (simple: classes + lifecycle methods), TypeScript strict from day one, Vite.
 - 3D with three.js (from npm, with types). `Libs/` was removed.
 - Object = folder with `<name>.object.ts` (+ optional `.behavior.ts`, `.ui.ts`); Unity-like
   components; JSON scenes with **folders** (no scene hierarchy in the editor).
 - Editors save JSON files in `@nox/formats` formats; runtime reads them via generic components.
   People do visual/hands-on work in editors; AI writes code (and uses the MCP server).
-- Editors are web apps; Nox Studio (Electron) will host them; executables come from CI releases,
-  not git.
+- Editors are web apps served by the game's own Vite dev server; they save files through a dev-server
+  plugin. No desktop app (Electron / "Nox Studio" was dropped by the owner).
 - License: MIT for code, CC BY 4.0 for art and sound (`LICENSE`, `LICENSE-ASSETS.md`).
 - Everything in English.
 
@@ -64,7 +65,6 @@ TypeScript). Node-side tools run TypeScript through `tsx`.
 
 | Topic | Proposal |
 |---|---|
-| Physics | Rapier (character + vehicle controllers built in); ammo.js was the first idea |
 | Game discovery for the hub | A `game.json` (name, description, cover, tags, author) per game |
 | Hub | Static showcase, built and deployed to GitHub Pages by CI |
 | Framework name | "Nox" is a placeholder |

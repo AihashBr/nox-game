@@ -4,7 +4,7 @@ A game made with the [Nox framework](../../packages/framework/README.md).
 
 ```sh
 npm install          # once, from the repository root
-npm run dev          # from this folder: the game at /, the scene editor at /editor
+npm run dev          # from this folder: the game at /, the editors at /editor
 ```
 
 Your game lives in `src/game/`:

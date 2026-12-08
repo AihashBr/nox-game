@@ -7,7 +7,7 @@ that spin and disappear, with a follow camera, a name tag above the car and a he
 npm run dev -w @nox/game-car-demo     # from the repository root
 ```
 
-Then open the game at `/` and the scene editor at `/editor`.
+Then open the game at `/` and the editors at `/editor` (scene editor at `/editor/scene`).
 
 | Key | Action |
 |---|---|

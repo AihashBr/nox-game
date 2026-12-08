@@ -9,7 +9,7 @@ details of a specific game instead of reading every file.
 packages/framework/   @nox/framework — runtime (Game, GameObject, Behavior, Component, ObjectUI)
 packages/formats/     @nox/formats — file formats (zod) + JSON Schemas
 packages/cli/         @nox/cli — `npm run nox -- …` (create/describe/check)
-engine/scene-editor/  scene editor (served at /editor by `npm run dev` in a game)
+engine/scene-editor/  scene editor (served at /editor/scene by `npm run dev` in a game; /editor lists all editors)
 engine/…              more editors planned (character, vehicle, building) — see engine/README.md
 templates/game/       template copied by create_game
 games/<name>/         one game per folder
@@ -102,7 +102,7 @@ building hierarchies inside an object's `render()`.
 1. `describe_game` to see the types, components, properties and scenes.
 2. `create_object` / `create_component` to scaffold files, then edit them with your file tools.
 3. Change scenes with `write_scene` (validated against the code) or let the person use the
-   scene editor (`npm run dev` in the game folder, then open `/editor`).
+   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle` and `/editor/character` for vehicles and characters).
 4. `check_game`, then `npm run check` at the repository root (types, lint, tests).
 
 ## What people do better in the editors

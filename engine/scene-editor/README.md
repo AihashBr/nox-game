@@ -13,7 +13,8 @@ export default defineConfig({ plugins: [noxSceneEditor()] });
 ```
 
 Run the game (`npm run dev` in its folder, or `npm run dev -w @nox/game-<name>` from the root)
-and open **`/editor`**, e.g. `http://localhost:5173/editor`. It only exists in development; it is
+and open **`/editor/scene`**, e.g. `http://localhost:5173/editor/scene` (`/editor` is the page that
+lists all editors). It only exists in development; it is
 not part of builds.
 
 | Action | How |
