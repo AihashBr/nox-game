@@ -127,8 +127,10 @@ export const character = z
   .strictObject({
     ...assetHeader('nox.character'),
     role: z.enum(['player', 'npc']).default('npc'),
-    model: assetPath.meta({ description: 'Rigged GLB/GLTF model.' }),
+    model: assetPath.meta({ description: 'Rigged GLB/GLTF model, in T-pose. Animations come from separate files.' }),
     scale: z.number().gt(0).default(1),
+    modelOffset: vec3.default([0, 0, 0]).meta({ description: 'Moves the model relative to the character origin (its feet), meters.' }),
+    modelRotation: vec3.default([0, 0, 0]).meta({ description: 'Rotates the model: Euler angles in degrees.' }),
     height: z.number().gt(0).default(1.8).meta({ description: 'Collision capsule height, meters.' }),
     radius: z.number().gt(0).default(0.35).meta({ description: 'Collision capsule radius, meters.' }),
     animations: z

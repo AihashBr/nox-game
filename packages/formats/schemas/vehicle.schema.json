@@ -20,18 +20,68 @@
     "model": {
       "type": "string",
       "minLength": 1,
-      "description": "GLB/GLTF model of the vehicle."
+      "description": "GLB/GLTF model of the vehicle (its main part, or the whole car)."
     },
     "scale": {
       "default": 1,
       "type": "number",
       "exclusiveMinimum": 0
     },
+    "modelOffset": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Moves the model relative to the vehicle origin, meters.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "modelRotation": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Rotates the model around the vehicle origin: Euler angles in degrees.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
     "mass": {
       "default": 1200,
       "description": "Kilograms.",
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "bodyNode": {
+      "description": "Mesh name of the car body (chassis) inside the model.",
+      "type": "string"
     },
     "centerOfMass": {
       "default": [
@@ -55,6 +105,47 @@
       "minItems": 3,
       "maxItems": 3
     },
+    "deformation": {
+      "default": 0.5,
+      "description": "How much the body dents in a crash: 0 = rigid, 1 = very soft.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "sound": {
+      "default": {
+        "volume": 0.8,
+        "idlePitch": 0.6,
+        "maxPitch": 2
+      },
+      "type": "object",
+      "properties": {
+        "engine": {
+          "description": "Base engine sound (loopable).",
+          "type": "string",
+          "minLength": 1
+        },
+        "volume": {
+          "default": 0.8,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "idlePitch": {
+          "default": 0.6,
+          "description": "Playback rate at idle.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "maxPitch": {
+          "default": 2,
+          "description": "Playback rate at top speed.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
     "wheels": {
       "minItems": 4,
       "maxItems": 4,
@@ -72,8 +163,13 @@
             ]
           },
           "node": {
-            "description": "Mesh name of this wheel inside the model.",
+            "description": "Mesh name of this wheel inside the vehicle model.",
             "type": "string"
+          },
+          "model": {
+            "description": "Separate model of this wheel, placed at its center. Instead of `node`.",
+            "type": "string",
+            "minLength": 1
           },
           "offset": {
             "type": "array",
@@ -309,8 +405,13 @@
             "minLength": 1
           },
           "node": {
-            "description": "Mesh name of the door inside the model.",
+            "description": "Mesh name of the door inside the vehicle model.",
             "type": "string"
+          },
+          "model": {
+            "description": "Separate model of this door, placed at its hinge. Instead of `node`.",
+            "type": "string",
+            "minLength": 1
           },
           "hingePosition": {
             "type": "array",
@@ -370,9 +471,42 @@
             "default": "enter-vehicle",
             "type": "string"
           },
+          "enterPosition": {
+            "description": "Where the character stands when the enter animation starts, relative to the vehicle origin.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "enterRotation": {
+            "default": 0,
+            "description": "Direction the character faces when the enter animation starts: rotation around the vertical axis, degrees.",
+            "type": "number"
+          },
           "exitAnimation": {
             "default": "exit-vehicle",
             "type": "string"
+          },
+          "enterAnimationFile": {
+            "description": "File with the enter animation clip. The model is the character that enters.",
+            "type": "string",
+            "minLength": 1
+          },
+          "exitAnimationFile": {
+            "description": "File with the exit animation clip.",
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [

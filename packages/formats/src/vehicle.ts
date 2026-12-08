@@ -12,7 +12,8 @@ export const suspension = z.strictObject({
 
 export const wheel = z.strictObject({
   position: z.enum(wheelPositions),
-  node: z.string().optional().meta({ description: 'Mesh name of this wheel inside the model.' }),
+  node: z.string().optional().meta({ description: 'Mesh name of this wheel inside the vehicle model.' }),
+  model: assetPath.optional().meta({ description: 'Separate model of this wheel, placed at its center. Instead of `node`.' }),
   offset: vec3.meta({ description: 'Wheel center relative to the vehicle origin.' }),
   radius: z.number().gt(0).default(0.35),
   width: z.number().gt(0).default(0.25),
@@ -35,24 +36,52 @@ export const seat = z.strictObject({
 
 export const door = z.strictObject({
   id: z.string().min(1),
-  node: z.string().optional().meta({ description: 'Mesh name of the door inside the model.' }),
+  node: z.string().optional().meta({ description: 'Mesh name of the door inside the vehicle model.' }),
+  model: assetPath.optional().meta({ description: 'Separate model of this door, placed at its hinge. Instead of `node`.' }),
   hingePosition: vec3,
   hingeAxis: vec3.default([0, 1, 0]),
   openAngle: z.number().default(70).meta({ description: 'Degrees.' }),
   openTime: z.number().gt(0).default(0.4).meta({ description: 'Seconds.' }),
   seat: z.string().optional().meta({ description: 'Seat reached through this door.' }),
   enterAnimation: z.string().default('enter-vehicle'),
+  enterPosition: vec3.optional().meta({
+    description: 'Where the character stands when the enter animation starts, relative to the vehicle origin.',
+  }),
+  enterRotation: z.number().default(0).meta({
+    description: 'Direction the character faces when the enter animation starts: rotation around the vertical axis, degrees.',
+  }),
   exitAnimation: z.string().default('exit-vehicle'),
+  enterAnimationFile: assetPath
+    .optional()
+    .meta({ description: 'File with the enter animation clip. The model is the character that enters.' }),
+  exitAnimationFile: assetPath.optional().meta({ description: 'File with the exit animation clip.' }),
 });
 
 /** `*.vehicle.json`: a car built in the vehicle editor. */
 export const vehicle = z
   .strictObject({
     ...assetHeader('nox.vehicle'),
-    model: assetPath.meta({ description: 'GLB/GLTF model of the vehicle.' }),
+    model: assetPath.meta({ description: 'GLB/GLTF model of the vehicle (its main part, or the whole car).' }),
     scale: z.number().gt(0).default(1),
+    modelOffset: vec3.default([0, 0, 0]).meta({ description: 'Moves the model relative to the vehicle origin, meters.' }),
+    modelRotation: vec3.default([0, 0, 0]).meta({ description: 'Rotates the model around the vehicle origin: Euler angles in degrees.' }),
     mass: z.number().gt(0).default(1200).meta({ description: 'Kilograms.' }),
+    bodyNode: z.string().optional().meta({ description: 'Mesh name of the car body (chassis) inside the model.' }),
     centerOfMass: vec3.default([0, 0.4, 0]),
+    deformation: z
+      .number()
+      .min(0)
+      .max(1)
+      .default(0.5)
+      .meta({ description: 'How much the body dents in a crash: 0 = rigid, 1 = very soft.' }),
+    sound: z
+      .strictObject({
+        engine: assetPath.optional().meta({ description: 'Base engine sound (loopable).' }),
+        volume: z.number().min(0).max(1).default(0.8),
+        idlePitch: z.number().gt(0).default(0.6).meta({ description: 'Playback rate at idle.' }),
+        maxPitch: z.number().gt(0).default(2).meta({ description: 'Playback rate at top speed.' }),
+      })
+      .default({ volume: 0.8, idlePitch: 0.6, maxPitch: 2 }),
     wheels: z
       .array(wheel)
       .length(4)
@@ -87,6 +116,13 @@ export const vehicle = z
     }
     const seatIds = new Set(value.seats.map((item) => item.id));
     value.doors.forEach((item, index) => {
+      if (value.enterable && item.seat !== undefined && item.enterPosition === undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['doors', index, 'enterPosition'],
+          message: 'a door that leads to a seat needs an enterPosition (where the enter animation starts)',
+        });
+      }
       if (item.seat !== undefined && !seatIds.has(item.seat)) {
         context.addIssue({
           code: 'custom',

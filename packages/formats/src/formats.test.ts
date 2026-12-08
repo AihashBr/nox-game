@@ -68,6 +68,67 @@ describe('vehicle format', () => {
   });
 });
 
+describe('vehicle entry animation', () => {
+  const seats = [{ id: 'driver', driver: true, position: [-0.4, 0.5, 0], exitPosition: [-1.5, 0, 0] }];
+  const door = { id: 'door-left', hingePosition: [-0.9, 0.5, -0.3], seat: 'driver' };
+  const base = { format: 'nox.vehicle', version: 1, name: 'Van', model: 'van.glb', wheels };
+
+  it('needs a start position for the enter animation when a door leads to a seat', () => {
+    const result = parseFormat('vehicle', { ...base, enterable: true, seats, doors: [door] });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.path)).toContain('doors[0].enterPosition');
+  });
+
+  it('accepts a placed entry animation and defaults its direction', () => {
+    const result = parseFormat('vehicle', {
+      ...base,
+      enterable: true,
+      seats,
+      doors: [{ ...door, enterPosition: [-1.6, 0, -0.3] }],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.doors[0]?.enterRotation).toBe(0);
+  });
+
+  it('has defaults for deformation and sound, and rejects out-of-range values', () => {
+    const result = parseFormat('vehicle', base);
+    expect(result.ok && result.value.deformation).toBe(0.5);
+    expect(result.ok && result.value.sound).toEqual({ volume: 0.8, idlePitch: 0.6, maxPitch: 2 });
+    expect(parseFormat('vehicle', { ...base, deformation: 1.5 }).ok).toBe(false);
+    expect(result.ok && [result.value.modelOffset, result.value.modelRotation]).toEqual([[0, 0, 0], [0, 0, 0]]);
+  });
+
+  it('does not require entry data when the vehicle is not enterable', () => {
+    expect(parseFormat('vehicle', { ...base, doors: [{ id: 'door-left', hingePosition: [-0.9, 0.5, -0.3] }] }).ok).toBe(true);
+  });
+});
+
+describe('part models', () => {
+  const base = { format: 'nox.vehicle', version: 1, name: 'Van', model: 'body.glb', wheels };
+
+  it('accepts a separate model per wheel and door', () => {
+    const result = parseFormat('vehicle', {
+      ...base,
+      wheels: wheels.map((item) => ({ ...item, model: 'wheel.glb' })),
+      doors: [{ id: 'door-left', hingePosition: [-0.9, 0.5, -0.3], model: 'door.glb' }],
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it('gives characters a model transform', () => {
+    const result = parseFormat('character', {
+      format: 'nox.character',
+      version: 1,
+      name: 'Hero',
+      role: 'player',
+      model: 'hero-tpose.glb',
+    });
+    expect(result.ok && [result.value.modelOffset, result.value.modelRotation]).toEqual([[0, 0, 0], [0, 0, 0]]);
+  });
+});
+
 describe('character format', () => {
   it('requires the npc section for NPCs', () => {
     const result = parseFormat('character', { format: 'nox.character', version: 1, name: 'Guard', model: 'g.glb' });

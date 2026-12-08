@@ -28,12 +28,58 @@
     "model": {
       "type": "string",
       "minLength": 1,
-      "description": "Rigged GLB/GLTF model."
+      "description": "Rigged GLB/GLTF model, in T-pose. Animations come from separate files."
     },
     "scale": {
       "default": 1,
       "type": "number",
       "exclusiveMinimum": 0
+    },
+    "modelOffset": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Moves the model relative to the character origin (its feet), meters.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "modelRotation": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Rotates the model: Euler angles in degrees.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
     },
     "height": {
       "default": 1.8,
