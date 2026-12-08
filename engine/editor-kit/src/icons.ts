@@ -4,6 +4,8 @@ const PATHS = {
   folder: 'M3 6h6l2 2h10v11H3z',
   plus: 'M12 5v14M5 12h14',
   play: 'M8 5l11 7-11 7z',
+  pause: 'M8 5v14M16 5v14',
+  weapon: 'M3 14h10l2-3h6v3h-4l-1 2h-3l-1 4H9l1-4H3z',
   undo: 'M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-3',
   redo: 'M15 7l5 5-5 5M20 12H9a5 5 0 000 10h3',
   select: 'M6 3l12 9-5.5 1.2L16 20l-2.5 1-3.4-6.6L6 18z',

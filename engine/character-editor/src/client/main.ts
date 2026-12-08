@@ -18,7 +18,9 @@ import {
   uploadFile,
   viewportBar,
 } from '@nox/editor-kit';
+import { refLabel } from './store';
 import { CharacterOutliner } from './outliner';
+import { Timeline } from './timeline';
 import { Panel } from './panel';
 import { CharacterStore, newCharacter } from './store';
 import { Viewport, type Mode } from './viewport';
@@ -48,8 +50,16 @@ async function main(): Promise<void> {
     if (name !== null) panel.setFiles(await listFiles());
     return name;
   };
-  const panel = new Panel(store, { upload }, { clipsOf: (file) => viewport.clipsOf(file), play: (file, clip, speed, loop) => viewport.play(file, clip, speed, loop), stop: () => viewport.stopAnimation() }, say);
-  viewport.onModel = (loaded) => panel.setModelLoaded(loaded);
+  const panel = new Panel(store, { upload }, { clipsOf: (file) => viewport.clipsOf(file), openAnimation: (ref, play) => viewport.openAnimation(ref, play) }, say);
+  const outliner = new CharacterOutliner(store, viewport);
+  const timeline = new Timeline(store, viewport);
+  viewport.onModel = (loaded, bones) => {
+    panel.setBones(bones);
+    panel.setModelLoaded(loaded);
+    outliner.render();
+  };
+  viewport.onMessage = say;
+  viewport.onTime = () => timeline.refreshTime();
   void listFiles().then((files) => panel.setFiles(files));
 
   let characterNames: readonly string[] = names;
@@ -121,24 +131,32 @@ async function main(): Promise<void> {
     modeButtons.set(mode, button);
     return button;
   };
-  const snapButton = toolButton({ icon: 'grid', label: '0.05', title: 'Snap: 0.05 m, 5° (G)', onClick: () => viewport.toggleSnapping() });
+  const snapButton = toolButton({ icon: 'grid', label: '0.01', title: 'Snap: 0.01 m, 5°, 0.05 (G)', onClick: () => viewport.toggleSnapping() });
+  const bonesPill = pill({ icon: 'person', label: 'Skeleton', title: 'Show the bones (click a joint to select its bone)', onClick: () => viewport.toggleSkeleton() });
+  const modePill = pill({ icon: 'animation', label: 'T-pose', title: 'What the gizmo edits. Click to go back to the T-pose.', onClick: () => viewport.openAnimation(null, false) });
   const refreshTools = (): void => {
     setActive(modeButtons.values(), modeButtons.get(viewport.mode) ?? null);
     snapButton.classList.toggle('active', viewport.snapped);
+    bonesPill.classList.toggle('active', viewport.skeletonShown);
+    const ref = store.active;
+    modePill.classList.toggle('keying', ref !== null);
+    modePill.lastElementChild?.replaceChildren(ref === null ? 'T-pose · base position' : `Keyframes · ${refLabel(ref)}`);
+    timeline.refreshPlayback();
   };
   viewport.onToolsChange = refreshTools;
   viewport.element.append(
     viewportBar(
       [
         pill({ icon: 'camera', label: 'Perspective', title: 'Back to the starting view', onClick: () => viewport.resetCamera() }),
-        pill({ icon: 'animation', label: 'Stop', title: 'Stop the animation preview (back to the T-pose)', onClick: () => viewport.stopAnimation() }),
+        bonesPill,
+        modePill,
       ],
       [
-        toolGroup(modeButton('translate', 'move', 'Move the model (W)'), modeButton('rotate', 'rotate', 'Rotate the model (E)'), modeButton('scale', 'scale', 'Scale the model (R)')),
+        toolGroup(modeButton('translate', 'move', 'Move (W)'), modeButton('rotate', 'rotate', 'Rotate (E)'), modeButton('scale', 'scale', 'Scale (R)')),
         toolGroup(snapButton),
       ],
     ),
-    h('div', { class: 'viewport-keys', text: 'Drag: orbit · Right drag: pan · W E R: tools · G: snap · Esc: deselect the model' }),
+    h('div', { class: 'viewport-keys', text: 'Click: select the model, an item or a joint · Drag: orbit · Right drag: pan · W E R: tools · G: snap · F: focus · Space: play · K: key · Esc: deselect' }),
   );
 
   // --- Menus, toolbar, panels ---------------------------------------------------
@@ -161,14 +179,28 @@ async function main(): Promise<void> {
       {
         label: 'Edit',
         items: () => [
-          { label: store.modelSelected ? 'Deselect Model' : 'Select Model', shortcut: store.modelSelected ? 'Esc' : '', action: () => store.selectModel(!store.modelSelected) },
+          { label: 'Select Model', action: () => store.selectModel(true) },
+          { label: 'Deselect', shortcut: 'Esc', action: () => store.select(null), disabled: () => store.selection === null },
+        ],
+      },
+      {
+        label: 'Animation',
+        items: () => [
+          { label: viewport.isPlaying ? 'Pause' : 'Play', shortcut: 'Space', action: () => viewport.togglePlay(), disabled: () => store.active === null },
+          { label: 'Go to Start', action: () => viewport.setTime(0), disabled: () => store.active === null },
+          null,
+          { label: 'Set Key for the Selection', shortcut: 'K', action: () => timeline.keySelection(), disabled: () => store.active === null },
+          { label: 'Delete Selected Key', shortcut: 'Del', action: () => timeline.deleteSelectedKey(), disabled: () => !timeline.hasSelectedKey },
+          null,
+          { label: 'Back to T-pose', action: () => viewport.openAnimation(null, false), disabled: () => store.active === null },
         ],
       },
       {
         label: 'View',
         items: () => [
           { label: 'Starting View', action: () => viewport.resetCamera() },
-          { label: 'Stop Animation Preview', action: () => viewport.stopAnimation() },
+          { label: 'Focus Selection', shortcut: 'F', action: () => viewport.focusSelection() },
+          { label: `${viewport.skeletonShown ? 'Hide' : 'Show'} Skeleton`, action: () => viewport.toggleSkeleton() },
           null,
           { label: `${viewport.snapped ? 'Disable' : 'Enable'} Snapping`, shortcut: 'G', action: () => viewport.toggleSnapping() },
         ],
@@ -197,10 +229,10 @@ async function main(): Promise<void> {
     h('label', { class: 'toolbar-field', title: 'Open a character' }, icon('person', 14), picker),
   );
 
-  const outliner = new CharacterOutliner(store, viewport, say);
   const details = dockPanel({ title: 'Details', icon: 'component', class: 'details', body: panel.element });
   const side = split({ direction: 'column', first: outliner.element, second: details, fixed: 'first', size: 230, min: 100, id: 'character-outliner' });
-  const workspace = split({ direction: 'row', first: viewport.element, second: side.element, fixed: 'second', size: 380, min: 260, id: 'character-side' });
+  const center = split({ direction: 'column', first: viewport.element, second: timeline.element, fixed: 'second', size: 200, min: 110, id: 'character-timeline' });
+  const workspace = split({ direction: 'row', first: center.element, second: side.element, fixed: 'second', size: 400, min: 260, id: 'character-side' });
 
   const refresh = (): void => {
     menus.setDocument(store.fileName, store.dirty);

@@ -25,7 +25,7 @@ configurable components, so nothing generated has to be edited by hand.
 | Tool | Folder | Status | Saves | Used at runtime by |
 |---|---|---|---|---|
 | Scene editor | [`scene-editor/`](scene-editor/README.md) | ✅ working | `scenes/<name>/index.json` | `Game` (loads scenes) |
-| Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (no attachments yet) | `*.character.json` | `character` / `npc` components (planned) |
+| Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (attachments and keyframes included) | `*.character.json` | `character` / `npc` components (planned) |
 | Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `Vehicle` component (framework) |
 | Building editor | `building-editor/` | 📐 designed | `*.building.json` | `building` object (planned) |
 
@@ -70,11 +70,16 @@ Format: `character` in `@nox/formats` (`*.character.json`).
 - **Animation slots**: one drop zone per preset slot — idle; walk / run / crouch in four
   directions; jump, fall, land; aim, shoot, reload, melee; hit, death; enter / exit vehicle, drive —
   plus custom slots. Drop a file, pick the clip, set speed, loop, root motion, and preview.
-- **Attachments** (weapon, axe, backpack…): add a model, choose the bone, place it with the gizmo.
-  Per animation: scrub the timeline, add keyframes that offset the item, hide it in some
-  animations.
-- **Animation tweaks**: bone tracks with additive keyframes, e.g. close the hand around the axe
-  handle during `melee`, so the animation fits the item and the item fits the animation.
+- **Weapon animation sets** ✅: one set per weapon kind (pistol, rifle, melee, or any name) with the
+  same slots (walk with a rifle, aim, shoot, reload…); empty slots fall back to the unarmed ones.
+- **Attachments** ✅ (weapon, axe, backpack…): add a model, choose the bone, place it with the
+  gizmo, say which animation set it uses when held. Per animation: keyframes that offset the item,
+  hide it in some animations.
+- **Timeline** ✅: open an animation, play / pause / scrub; one track per item, per adjusted bone and
+  for the whole model; moving the selection with the gizmo sets a keyframe at the playhead; drag
+  keyframes in time, edit their values.
+- **Animation tweaks** ✅: bone tracks (additive or replace) with keyframes, e.g. close the hand
+  around the axe handle during `melee`, so the animation fits the item and the item fits the animation.
 - **Movement and camera**: walk/run/crouch speed, turn speed, jump height, acceleration, which
   moves are allowed; camera mode (third person, first person, top-down), offset, field of view —
   with a **test mode** that lets you walk the character around inside the editor.
@@ -137,5 +142,5 @@ Format: `building` in `@nox/formats` (`*.building.json`).
 3. ✅ Vehicle editor and the runtime `Vehicle` component (Rapier ray-cast vehicle, player controls on
    keyboard, gamepad and touch through `game.controls`). Still missing: test drive in the editor,
    undo/redo, and at runtime seats / doors / enter-exit, engine sound, deformation.
-4. ✅ Character editor (T-pose model, animation slots, movement, camera, NPC). Still missing: attachments, bone adjustments, test mode, the `character` / `npc` components, routes in the scene editor.
+4. ✅ Character editor (T-pose model, animation slots, weapon animation sets, attachments, timeline with keyframes for items, bones and the model, movement, camera, NPC). Still missing: test mode, undo/redo, the runtime `character` / `npc` components (they should use `resolveAnimation`, `sampleKeyframes` and `attachmentVisible` from `@nox/formats`, like the editor), routes in the scene editor.
 5. Building editor and the `building` object.

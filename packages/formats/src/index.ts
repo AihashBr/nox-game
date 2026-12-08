@@ -8,6 +8,7 @@ import { vehicle } from './vehicle';
 export * from './building';
 export * from './character';
 export * from './common';
+export * from './keyframes';
 export * from './route';
 export * from './scene';
 export * from './vehicle';

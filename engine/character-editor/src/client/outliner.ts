@@ -1,25 +1,27 @@
-import { animationSlots, type Animation } from '@nox/formats';
+import { animationSlots, type AnimationRef } from '@nox/formats';
 import { dockPanel, h, icon, type IconName } from '@nox/editor-kit';
-import type { CharacterStore } from './store';
+import { sameRef, sameTarget, type CharacterStore, type Target } from './store';
 
-export interface OutlinerPreview {
-  /** Resolves with an error message, or '' when playing. */
-  play(file: string, clip: string | undefined, speed: number, loop: boolean): Promise<string>;
+export interface OutlinerHost {
+  openAnimation(ref: AnimationRef | null, play: boolean): void;
+  /** Bone names of the loaded model. */
+  readonly boneNames: readonly string[];
 }
 
 /**
- * The outliner of the character editor: the model (select it to place it with the gizmo), the
- * collision capsule and the animation slots (click a filled slot to preview it on the model).
+ * The outliner of the character editor: the model, the collision capsule, the attached items, the
+ * skeleton (click a bone to adjust it in the open animation) and the filled animations of every
+ * set (click one to open it in the timeline).
  */
 export class CharacterOutliner {
   readonly element: HTMLElement;
   private readonly list = h('div', { class: 'tree' });
   private readonly footer = h('footer', { class: 'dock-footer' });
+  private readonly folded = new Set<string>(['skeleton']);
 
   constructor(
     private readonly store: CharacterStore,
-    private readonly preview: OutlinerPreview,
-    private readonly say: (text: string, bad?: boolean) => void,
+    private readonly host: OutlinerHost,
   ) {
     this.element = dockPanel({
       title: 'Outliner',
@@ -37,44 +39,86 @@ export class CharacterOutliner {
     this.render();
   }
 
-  private render(): void {
-    const { character, modelSelected } = this.store;
+  /** Re-reads the bone list (after the model loaded). */
+  render(): void {
+    const { character } = this.store;
     const rows: HTMLElement[] = [
-      this.row('person', character.model, 'Model', modelSelected, 'Select to move (W), rotate (E) and scale (R) the model', () =>
-        this.store.selectModel(!modelSelected),
-      ),
-      this.row('point', `Capsule ${character.height} × ${character.radius} m`, 'Collision', false, 'The collision shape (set in Details)', null),
+      this.targetRow({ kind: 'model' }, 'person', character.model, 'Model', 0),
+      this.row('point', `Capsule ${character.height} × ${character.radius} m`, 'Collision', 0, false, 'The collision shape (set in Details)', null),
     ];
-    const slots: [string, Animation | undefined][] = [
-      ...animationSlots.map((slot): [string, Animation | undefined] => [slot, character.animations[slot]]),
-      ...Object.entries(character.customAnimations),
+
+    rows.push(this.group('items', 'Attachments', character.attachments.length));
+    if (!this.folded.has('items')) {
+      for (const item of character.attachments) {
+        rows.push(this.targetRow({ kind: 'attachment', id: item.id }, 'weapon', item.id, item.stance === undefined ? `on ${item.bone}` : `${item.stance} · ${item.bone}`, 1));
+      }
+    }
+
+    const bones = this.host.boneNames;
+    rows.push(this.group('skeleton', 'Skeleton', bones.length));
+    if (!this.folded.has('skeleton')) {
+      const tracked = new Set(this.store.activeAnimation?.boneTracks.map((track) => track.bone) ?? []);
+      for (const bone of bones) rows.push(this.targetRow({ kind: 'bone', name: bone }, 'point', bone, tracked.has(bone) ? 'Adjusted' : 'Bone', 1));
+    }
+
+    const sets: [string, string | null, string[]][] = [
+      ['unarmed', null, [...animationSlots.filter((slot) => character.animations[slot] !== undefined), ...Object.keys(character.customAnimations)]],
+      ...Object.entries(character.stances).map(([set, value]): [string, string | null, string[]] => [set, set, animationSlots.filter((slot) => value.animations[slot] !== undefined)]),
     ];
     let filled = 0;
-    for (const [name, animation] of slots) {
-      if (animation === undefined) {
-        rows.push(this.row('animation', name, 'Empty slot', false, 'No animation yet: import one in Details › Animations', null, true));
-        continue;
+    for (const [label, set, names] of sets) {
+      filled += names.length;
+      rows.push(this.group(`set:${label}`, `Animations: ${label}`, names.length));
+      if (this.folded.has(`set:${label}`)) continue;
+      for (const name of names) {
+        const ref: AnimationRef = { set, name };
+        const active = sameRef(this.store.active, ref);
+        rows.push(
+          this.row('animation', name, active ? 'Open' : 'Animation', 1, active, 'Open it in the timeline and play it', () =>
+            this.host.openAnimation(active ? null : ref, !active),
+          ),
+        );
       }
-      filled += 1;
-      rows.push(
-        this.row('animation', name, 'Animation', false, `Preview ${animation.file}${animation.clip === undefined ? '' : ` › ${animation.clip}`}`, () => {
-          this.preview.play(animation.file, animation.clip, animation.speed, animation.loop).then(
-            (error) => this.say(error === '' ? `Playing "${name}".` : error, error !== ''),
-            (error: unknown) => this.say(error instanceof Error ? error.message : String(error), true),
-          );
-        }),
-      );
     }
     this.list.replaceChildren(...rows);
-    this.footer.textContent = `${filled} of ${slots.length} animation slots filled`;
+    this.footer.textContent = `${filled} animations · ${character.attachments.length} items · ${bones.length} bones`;
+    this.list.querySelector('.selected')?.scrollIntoView({ block: 'nearest' });
   }
 
-  private row(iconName: IconName, label: string, kind: string, selected: boolean, title: string, onClick: (() => void) | null, empty = false): HTMLElement {
+  private group(id: string, label: string, count: number): HTMLElement {
+    const open = !this.folded.has(id);
     return h(
       'div',
       {
-        class: `list-row${selected ? ' selected' : ''}${empty ? ' empty' : ''}`,
+        class: 'list-row folder',
+        on: {
+          click: () => {
+            if (open) this.folded.add(id);
+            else this.folded.delete(id);
+            this.render();
+          },
+        },
+      },
+      h('span', { class: 'twisty', text: open ? '▾' : '▸' }),
+      icon('folder', 14),
+      h('span', { class: 'label', text: label }),
+      h('span', { class: 'count', text: String(count) }),
+    );
+  }
+
+  private targetRow(target: Target, iconName: IconName, label: string, kind: string, depth: number): HTMLElement {
+    const selected = sameTarget(target, this.store.selection);
+    const hint = target.kind === 'bone' ? 'Select it; with an animation open, move it to adjust the pose' : 'Select it to move (W), rotate (E) and scale (R) it';
+    return this.row(iconName, label, kind, depth, selected, hint, () => this.store.select(selected ? null : target));
+  }
+
+  private row(iconName: IconName, label: string, kind: string, depth: number, selected: boolean, title: string, onClick: (() => void) | null): HTMLElement {
+    return h(
+      'div',
+      {
+        class: `list-row${selected ? ' selected' : ''}${onClick === null ? ' empty' : ''}`,
         title,
+        attrs: { style: `padding-left:${10 + depth * 16}px` },
         on: onClick === null ? {} : { click: onClick },
       },
       icon(iconName, 14),

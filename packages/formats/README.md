@@ -23,3 +23,9 @@ Each definition gives:
 Asset files start with `format`, `version` and `name`, so tools can recognize and migrate them.
 Helpers: `stringifyJson` (readable output, short arrays on one line) and `compactScene` (drops
 empty and default fields).
+
+Keyframes and characters (shared by the character editor and, later, the runtime, so both play
+the same thing): `sampleKeyframes` (offset at a time: position added, rotation degrees added, scale
+multiplied, linear between keyframes), `setKeyframe` / `removeKeyframe`, `resolveAnimation` (a
+weapon set's animation, else the unarmed one), `findAnimation`, `attachmentVisible`,
+`attachmentKeyframes`, `animationKey` (`"aim"`, `"rifle/aim"`).

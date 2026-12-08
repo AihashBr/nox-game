@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "build": "tsc -p tsconfig.json && vite build --configLoader runner",
     "preview": "vite preview --configLoader runner",
-    "make-car-model": "tsx scripts/make-demo-car.ts"
+    "make-car-model": "tsx scripts/make-demo-car.ts",
+    "make-character-model": "tsx scripts/make-demo-character.ts"
   },
   "dependencies": {
     "@nox/framework": "*",

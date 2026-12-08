@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { assetHeader, assetPath, keyframe, properties, vec3 } from './common';
+import { assetHeader, assetPath, keyframe, properties, vec3, type Keyframe } from './common';
 
 /**
  * Preset animation slots. The character editor shows one drop zone per slot; the runtime
@@ -53,8 +53,30 @@ export const animation = z.strictObject({
   loop: z.boolean().default(true),
   rootMotion: z.boolean().default(false).meta({ description: 'Whether the clip moves the character.' }),
   boneTracks: z.array(boneTrack).default([]),
+  modelKeyframes: z
+    .array(keyframe)
+    .default([])
+    .meta({
+      description:
+        'Offsets of the whole model from its base transform during this animation (position added, rotation degrees added, scale multiplied).',
+    }),
 });
 export type Animation = z.infer<typeof animation>;
+
+/** Preset weapon kinds, each with its own animation set. The unarmed set is the character's `animations`. */
+export const weaponStances = ['pistol', 'rifle', 'melee'] as const;
+
+/** Name of an animation set: kebab-case, not "unarmed" (that is the main `animations`). */
+export const stanceName = z
+  .string()
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'use lowercase letters, digits and dashes, e.g. "rifle"')
+  .refine((name) => name !== 'unarmed', '"unarmed" is the main animations set');
+
+/** Animations used while holding a kind of weapon. Empty slots fall back to the unarmed animations. */
+export const animationSet = z.strictObject({
+  animations: z.partialRecord(animationSlot, animation).default({}),
+});
+export type AnimationSet = z.infer<typeof animationSet>;
 
 /** An item held or worn by the character (weapon, axe, hat, backpack...). */
 export const attachment = z.strictObject({
@@ -65,6 +87,9 @@ export const attachment = z.strictObject({
   rotation: vec3.default([0, 0, 0]).meta({ description: 'Euler rotation in degrees.' }),
   scale: vec3.default([1, 1, 1]),
   visible: z.boolean().default(true),
+  stance: stanceName
+    .optional()
+    .meta({ description: 'Animation set used while this item is held, e.g. "rifle". Leave out for worn items.' }),
   perAnimation: z
     .record(
       z.string(),
@@ -77,7 +102,10 @@ export const attachment = z.strictObject({
       }),
     )
     .default({})
-    .meta({ description: 'Per animation slot adjustments of this item.' }),
+    .meta({
+      description:
+        'Adjustments of this item per animation. Key: a slot or custom animation ("aim"), or "<set>/<slot>" for a weapon set ("rifle/aim").',
+    }),
 });
 export type Attachment = z.infer<typeof attachment>;
 
@@ -138,6 +166,10 @@ export const character = z
       .default({})
       .meta({ description: 'Preset animation slots.' }),
     customAnimations: z.record(z.string(), animation).default({}),
+    stances: z
+      .record(stanceName, animationSet)
+      .default({})
+      .meta({ description: 'Animation sets per weapon kind ("pistol", "rifle", "melee"...), used while holding such a weapon.' }),
     attachments: z.array(attachment).default([]),
     movement: movement.default(movement.parse({})),
     camera: characterCamera.default(characterCamera.parse({})),
@@ -150,3 +182,54 @@ export const character = z
   })
   .meta({ title: 'Nox character', description: 'A playable character or NPC.' });
 export type Character = z.infer<typeof character>;
+
+/** Where an animation lives: the main set (`set` null, a slot or custom name) or a weapon set. */
+export interface AnimationRef {
+  set: string | null;
+  name: string;
+}
+
+/** Key of an animation in `perAnimation`: `"aim"`, or `"rifle/aim"` for a weapon set. */
+export function animationKey(ref: AnimationRef): string {
+  return ref.set === null ? ref.name : `${ref.set}/${ref.name}`;
+}
+
+export function parseAnimationKey(key: string): AnimationRef {
+  const slash = key.indexOf('/');
+  return slash < 0 ? { set: null, name: key } : { set: key.slice(0, slash), name: key.slice(slash + 1) };
+}
+
+function isSlot(name: string): name is AnimationSlot {
+  return (animationSlots as readonly string[]).includes(name);
+}
+
+/** The animation an animation reference points to, if it is filled. */
+export function findAnimation(value: Character, ref: AnimationRef): Animation | undefined {
+  if (ref.set !== null) {
+    const set = value.stances[ref.set];
+    return set !== undefined && isSlot(ref.name) ? set.animations[ref.name] : undefined;
+  }
+  return isSlot(ref.name) ? value.animations[ref.name] : value.customAnimations[ref.name];
+}
+
+/**
+ * The animation the game plays for a slot while holding a weapon of `stance` (or unarmed when
+ * null): the weapon set's own animation, else the unarmed one.
+ */
+export function resolveAnimation(value: Character, stance: string | null, slot: AnimationSlot): { ref: AnimationRef; animation: Animation } | null {
+  const armed = stance === null ? undefined : value.stances[stance]?.animations[slot];
+  if (stance !== null && armed !== undefined) return { ref: { set: stance, name: slot }, animation: armed };
+  const unarmed = value.animations[slot];
+  return unarmed === undefined ? null : { ref: { set: null, name: slot }, animation: unarmed };
+}
+
+/** Is an item shown during an animation (its per-animation setting, else its own `visible`). */
+export function attachmentVisible(item: Attachment, ref: AnimationRef | null): boolean {
+  const adjust = ref === null ? undefined : item.perAnimation[animationKey(ref)];
+  return adjust?.visible ?? item.visible;
+}
+
+/** Keyframes of an item during an animation (empty when it has none there). */
+export function attachmentKeyframes(item: Attachment, ref: AnimationRef): readonly Keyframe[] {
+  return item.perAnimation[animationKey(ref)]?.keyframes ?? [];
+}

@@ -250,6 +250,77 @@
               ],
               "additionalProperties": false
             }
+          },
+          "modelKeyframes": {
+            "default": [],
+            "description": "Offsets of the whole model from its base transform during this animation (position added, rotation degrees added, scale multiplied).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds from the start of the animation."
+                },
+                "position": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotation": {
+                  "description": "Euler rotation in degrees.",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "scale": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "time"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -386,11 +457,332 @@
               ],
               "additionalProperties": false
             }
+          },
+          "modelKeyframes": {
+            "default": [],
+            "description": "Offsets of the whole model from its base transform during this animation (position added, rotation degrees added, scale multiplied).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Seconds from the start of the animation."
+                },
+                "position": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "rotation": {
+                  "description": "Euler rotation in degrees.",
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                },
+                "scale": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3
+                }
+              },
+              "required": [
+                "time"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "file"
         ],
+        "additionalProperties": false
+      }
+    },
+    "stances": {
+      "default": {},
+      "description": "Animation sets per weapon kind (\"pistol\", \"rifle\", \"melee\"...), used while holding such a weapon.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "animations": {
+            "default": {},
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "idle",
+                "walk-forward",
+                "walk-backward",
+                "walk-left",
+                "walk-right",
+                "run-forward",
+                "run-backward",
+                "run-left",
+                "run-right",
+                "crouch-idle",
+                "crouch-forward",
+                "crouch-backward",
+                "crouch-left",
+                "crouch-right",
+                "jump",
+                "fall",
+                "land",
+                "aim",
+                "shoot",
+                "reload",
+                "melee",
+                "hit",
+                "death",
+                "enter-vehicle",
+                "exit-vehicle",
+                "drive"
+              ]
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "GLB/GLTF/FBX file containing the clip."
+                },
+                "clip": {
+                  "description": "Clip name inside the file. Defaults to the first one.",
+                  "type": "string"
+                },
+                "speed": {
+                  "default": 1,
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "loop": {
+                  "default": true,
+                  "type": "boolean"
+                },
+                "rootMotion": {
+                  "default": false,
+                  "description": "Whether the clip moves the character.",
+                  "type": "boolean"
+                },
+                "boneTracks": {
+                  "default": [],
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "bone": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "mode": {
+                        "default": "additive",
+                        "description": "additive: added on top of the clip; replace: overrides the clip.",
+                        "type": "string",
+                        "enum": [
+                          "additive",
+                          "replace"
+                        ]
+                      },
+                      "keyframes": {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "time": {
+                              "type": "number",
+                              "minimum": 0,
+                              "description": "Seconds from the start of the animation."
+                            },
+                            "position": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            "rotation": {
+                              "description": "Euler rotation in degrees.",
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 3,
+                              "maxItems": 3
+                            },
+                            "scale": {
+                              "type": "array",
+                              "prefixItems": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "items": false,
+                              "minItems": 3,
+                              "maxItems": 3
+                            }
+                          },
+                          "required": [
+                            "time"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "bone",
+                      "keyframes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "modelKeyframes": {
+                  "default": [],
+                  "description": "Offsets of the whole model from its base transform during this animation (position added, rotation degrees added, scale multiplied).",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "time": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Seconds from the start of the animation."
+                      },
+                      "position": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "rotation": {
+                        "description": "Euler rotation in degrees.",
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      },
+                      "scale": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 3,
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "time"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
         "additionalProperties": false
       }
     },
@@ -485,9 +877,14 @@
             "default": true,
             "type": "boolean"
           },
+          "stance": {
+            "description": "Animation set used while this item is held, e.g. \"rifle\". Leave out for worn items.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
           "perAnimation": {
             "default": {},
-            "description": "Per animation slot adjustments of this item.",
+            "description": "Adjustments of this item per animation. Key: a slot or custom animation (\"aim\"), or \"<set>/<slot>\" for a weapon set (\"rifle/aim\").",
             "type": "object",
             "propertyNames": {
               "type": "string"

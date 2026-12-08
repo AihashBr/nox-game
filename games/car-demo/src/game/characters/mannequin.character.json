@@ -1,0 +1,111 @@
+{
+  "format": "nox.character",
+  "version": 1,
+  "name": "mannequin",
+  "role": "player",
+  "model": "mannequin.glb",
+  "scale": 1,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "height": 1.8,
+  "radius": 0.35,
+  "animations": {
+    "idle": {
+      "file": "mannequin-idle.glb",
+      "speed": 1,
+      "loop": true,
+      "rootMotion": false,
+      "boneTracks": [],
+      "modelKeyframes": []
+    },
+    "walk-forward": {
+      "file": "mannequin-walk.glb",
+      "speed": 1,
+      "loop": true,
+      "rootMotion": false,
+      "boneTracks": [],
+      "modelKeyframes": []
+    }
+  },
+  "customAnimations": {},
+  "stances": {
+    "rifle": {
+      "animations": {
+        "idle": {
+          "file": "mannequin-rifle-idle.glb",
+          "speed": 1,
+          "loop": true,
+          "rootMotion": false,
+          "boneTracks": [],
+          "modelKeyframes": []
+        },
+        "aim": {
+          "file": "mannequin-rifle-aim.glb",
+          "speed": 1,
+          "loop": true,
+          "rootMotion": false,
+          "boneTracks": [],
+          "modelKeyframes": []
+        },
+        "walk-forward": {
+          "file": "mannequin-rifle-walk.glb",
+          "speed": 1,
+          "loop": true,
+          "rootMotion": false,
+          "boneTracks": [],
+          "modelKeyframes": []
+        }
+      }
+    }
+  },
+  "attachments": [
+    {
+      "id": "rifle",
+      "model": "rifle.glb",
+      "bone": "RightHand",
+      "position": [-0.06, 0.02, 0],
+      "rotation": [0, 0, 0],
+      "scale": [1, 1, 1],
+      "visible": true,
+      "stance": "rifle",
+      "perAnimation": {
+        "rifle/idle": {
+          "keyframes": [
+            { "time": 0, "rotation": [-46.1, -33.2, -156.3] }
+          ]
+        },
+        "rifle/walk-forward": {
+          "keyframes": [
+            { "time": 0, "rotation": [-46.1, -33.2, -156.3] }
+          ]
+        },
+        "rifle/aim": {
+          "keyframes": [
+            { "time": 0, "rotation": [-128.6, 1, 124.3] }
+          ]
+        },
+        "idle": { "visible": false, "keyframes": [] },
+        "walk-forward": { "visible": false, "keyframes": [] }
+      }
+    }
+  ],
+  "movement": {
+    "walkSpeed": 2,
+    "runSpeed": 5,
+    "crouchSpeed": 1,
+    "turnSpeed": 540,
+    "jumpHeight": 1.2,
+    "acceleration": 20,
+    "canRun": true,
+    "canCrouch": true,
+    "canJump": true
+  },
+  "camera": {
+    "mode": "third-person",
+    "offset": [0, 2, 4],
+    "lookAtOffset": [0, 1.5, 0],
+    "fov": 60,
+    "collision": true
+  },
+  "properties": {}
+}

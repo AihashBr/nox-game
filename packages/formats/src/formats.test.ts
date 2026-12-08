@@ -1,6 +1,23 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { compactScene, formats, jsonSchema, parseFormat, stringifyJson, type FormatName } from './index';
+import {
+  animationKey,
+  attachmentKeyframes,
+  attachmentVisible,
+  compactScene,
+  findAnimation,
+  formats,
+  jsonSchema,
+  noOffset,
+  parseAnimationKey,
+  parseFormat,
+  removeKeyframe,
+  resolveAnimation,
+  sampleKeyframes,
+  setKeyframe,
+  stringifyJson,
+  type FormatName,
+} from './index';
 
 const wheels = [
   { position: 'front-left', offset: [-0.8, 0.35, -1.3], steering: true, drive: false },
@@ -178,5 +195,68 @@ describe('JSON schemas', () => {
     const onDisk: unknown = JSON.parse(readFileSync(file, 'utf8'));
     // If this fails, run `npm run schemas` and commit the result.
     expect(onDisk).toEqual(jsonSchema(name));
+  });
+});
+
+describe('keyframes', () => {
+  it('interpolates each channel between the keyframes that set it', () => {
+    const keys = [
+      { time: 0, position: [0, 0, 0] as [number, number, number] },
+      { time: 1, position: [2, 0, 0] as [number, number, number], rotation: [0, 90, 0] as [number, number, number] },
+    ];
+    expect(sampleKeyframes(keys, 0.5)).toEqual({ position: [1, 0, 0], rotation: [0, 90, 0], scale: [1, 1, 1] });
+    expect(sampleKeyframes(keys, -1).position).toEqual([0, 0, 0]);
+    expect(sampleKeyframes(keys, 5).position).toEqual([2, 0, 0]);
+    expect(sampleKeyframes([], 0.3)).toEqual(noOffset());
+  });
+
+  it('merges a keyframe set at the same time and keeps them sorted', () => {
+    let keys = setKeyframe([], { time: 0.5, position: [1, 1, 1] });
+    keys = setKeyframe(keys, { time: 0.2, scale: [2, 2, 2] });
+    keys = setKeyframe(keys, { time: 0.501, rotation: [0, 0, 10] });
+    expect(keys).toEqual([
+      { time: 0.2, scale: [2, 2, 2] },
+      { time: 0.5, position: [1, 1, 1], rotation: [0, 0, 10] },
+    ]);
+    expect(removeKeyframe(keys, 0.2)).toHaveLength(1);
+  });
+});
+
+describe('character animation sets', () => {
+  const hero = parseFormat('character', {
+    format: 'nox.character',
+    version: 1,
+    name: 'Hero',
+    role: 'player',
+    model: 'hero.glb',
+    animations: { idle: { file: 'idle.glb' }, 'walk-forward': { file: 'walk.glb' } },
+    stances: { rifle: { animations: { idle: { file: 'rifle-idle.glb', modelKeyframes: [{ time: 0, position: [0, -0.1, 0] }] } } } },
+    attachments: [
+      { id: 'rifle', model: 'rifle.glb', bone: 'RightHand', stance: 'rifle', perAnimation: { 'rifle/idle': { keyframes: [{ time: 0, rotation: [0, 0, 5] }] }, death: { visible: false } } },
+    ],
+  });
+
+  it('uses the weapon set and falls back to the unarmed animations', () => {
+    expect(hero.ok).toBe(true);
+    if (!hero.ok) return;
+    expect(resolveAnimation(hero.value, 'rifle', 'idle')?.animation.file).toBe('rifle-idle.glb');
+    expect(resolveAnimation(hero.value, 'rifle', 'walk-forward')?.ref).toEqual({ set: null, name: 'walk-forward' });
+    expect(resolveAnimation(hero.value, null, 'jump')).toBeNull();
+    expect(findAnimation(hero.value, parseAnimationKey('rifle/idle'))?.modelKeyframes).toHaveLength(1);
+  });
+
+  it('gives items per-animation keyframes and visibility', () => {
+    if (!hero.ok) return;
+    const [rifle] = hero.value.attachments;
+    if (rifle === undefined) throw new Error('missing rifle');
+    expect(attachmentKeyframes(rifle, { set: 'rifle', name: 'idle' })).toHaveLength(1);
+    expect(attachmentVisible(rifle, { set: null, name: 'death' })).toBe(false);
+    expect(attachmentVisible(rifle, null)).toBe(true);
+    expect(animationKey({ set: 'rifle', name: 'aim' })).toBe('rifle/aim');
+  });
+
+  it('rejects "unarmed" as a set name', () => {
+    const result = parseFormat('character', { format: 'nox.character', version: 1, name: 'A', role: 'player', model: 'a.glb', stances: { unarmed: {} } });
+    expect(result.ok).toBe(false);
   });
 });

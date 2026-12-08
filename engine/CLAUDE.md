@@ -51,10 +51,15 @@ Same pattern: Vite plugin `noxVehicleEditor()` serving `/editor/vehicle` and `/_
 Same pattern as the vehicle editor (`assetEditorPlugin` from `@nox/editor-kit/plugin`): serves
 `/editor/character`, `/__nox/characters` and `/__nox/character-files`, files in
 `src/game/characters/`. The model is the T-pose; animation slots hold animation-only files that
-play on it. See its README.
+play on it (clip tracks are bound to the model's nodes by name and sampled directly, no mixer).
+Weapon animation sets (`stances`), attachments on bones and a timeline: with an animation open, the
+gizmo writes keyframes (offsets from the base transform: position added, rotation degrees added,
+scale multiplied; bone tracks are relative to the clip pose, or absolute in `replace` mode). Keyframe
+sampling and set fallback live in `@nox/formats` (`sampleKeyframes`, `resolveAnimation`) so the
+future runtime matches the editor. Demo: `games/car-demo/src/game/characters/mannequin.*`. See its README.
 
 ## Next
 
 Follow the roadmap in `README.md`: finish `editor-kit/` (viewport, gizmo, undo/redo shared by the editors),
-the runtime `character` / `npc` components, character attachments, then the building editor (framework assets,
+the runtime `character` / `npc` components (reading animation sets, attachments and keyframes), then the building editor (framework assets,
 physics and the runtime `Vehicle` component are done; the scene editor previews vehicle models).
