@@ -82,6 +82,8 @@ export interface BrushSettings {
 
 /** Saved state of some parts of the world, for undo. */
 interface Snapshot {
+  /** The edit this step undoes or redoes: the state after it is the step's id. */
+  id?: number;
   json?: string;
   /** Heights of a rectangle of grid points, or all of them (`rect` null, with size and resolution). */
   heights?: { rect: GridRect | null; size: number; resolution: number; data: Float32Array };
@@ -131,7 +133,6 @@ export class WorldStore {
   splats: SplatMaps;
   /** Instances of each foliage type (x, z, rotation, scale), in the order of `world.foliage`. */
   scatter: Float32Array[];
-  dirty = false;
   /** Which binary files differ from the saved ones. */
   readonly unsaved = { heights: false, splats: false, scatter: false };
   selection: Selection = { kind: 'terrain' };
@@ -149,6 +150,12 @@ export class WorldStore {
   private readonly listeners = new Set<(source: ChangeSource, change: Change) => void>();
   private readonly undoStack: Snapshot[] = [];
   private readonly redoStack: Snapshot[] = [];
+  /** Id of the current state: the last edit done (the top of the undo stack), or `base`. */
+  private nextId = 1;
+  /** State with nothing left to undo (grows when old steps fall off the history). */
+  private base = 0;
+  /** State on disk; -1 when no state in the history is saved (a new world). */
+  private savedState = 0;
   private lastMerge: { key: string; time: number } | null = null;
   private stroke: { kind: 'heights' | 'splats' | 'scatter'; heights: Float32Array | null; splats: Uint8Array[] | null; scatter: Float32Array[] | null; rect: GridRect | null; types: Set<number> } | null = null;
 
@@ -172,7 +179,6 @@ export class WorldStore {
     this.field = field;
     this.splats = splats;
     this.scatter = scatter;
-    this.dirty = false;
     this.unsaved.heights = false;
     this.unsaved.splats = false;
     this.unsaved.scatter = false;
@@ -180,6 +186,8 @@ export class WorldStore {
     this.layer = 0;
     this.undoStack.length = 0;
     this.redoStack.length = 0;
+    this.base = this.nextId++;
+    this.savedState = this.base;
     this.lastMerge = null;
     this.stroke = null;
     this.resetActive();
@@ -273,9 +281,24 @@ export class WorldStore {
     return { json, heights, splats, scatter };
   }
 
+  private get state(): number {
+    return this.undoStack.at(-1)?.id ?? this.base;
+  }
+
+  /** Whether the world differs from the saved file (undoing back to the saved state clears it). */
+  get dirty(): boolean {
+    return this.state !== this.savedState;
+  }
+
+  /** `false`: the current state is the saved one. `true`: no state is saved yet (a new world). */
+  set dirty(value: boolean) {
+    this.savedState = value ? -1 : this.state;
+  }
+
   private push(snapshot: Snapshot): void {
+    snapshot.id = this.nextId++;
     this.undoStack.push(snapshot);
-    if (this.undoStack.length > HISTORY) this.undoStack.shift();
+    if (this.undoStack.length > HISTORY) this.base = this.undoStack.shift()?.id ?? this.base;
     this.redoStack.length = 0;
   }
 
@@ -296,10 +319,13 @@ export class WorldStore {
           ...(options.scatter === true ? { scatter: { types: null, lists: [] } } : {}),
         }),
       );
+    } else {
+      // Merged into the last step, but still a new state.
+      const top = this.undoStack.at(-1);
+      if (top !== undefined) top.id = this.nextId++;
     }
     this.lastMerge = options.merge === undefined ? null : { key: options.merge, time: now };
     change();
-    this.dirty = true;
     if (options.heights === true) this.unsaved.heights = true;
     if (options.splats === true) this.unsaved.splats = true;
     if (options.scatter === true) this.unsaved.scatter = true;
@@ -379,7 +405,6 @@ export class WorldStore {
       return;
     }
     this.lastMerge = null;
-    this.dirty = true;
     // Heights moved under the foliage: it is placed again once the stroke ends.
     this.emit('edit', { ...NOTHING, heights: stroke.kind === 'heights' ? rect : null, scatter: stroke.kind === 'heights' ? 'all' : stroke.kind === 'scatter' ? [...stroke.types] : null });
   }
@@ -398,7 +423,7 @@ export class WorldStore {
     this.endStroke();
     const previous = this.undoStack.pop();
     if (previous === undefined) return;
-    this.redoStack.push(this.capture(previous));
+    this.redoStack.push({ ...this.capture(previous), ...(previous.id === undefined ? {} : { id: previous.id }) });
     this.apply(previous);
   }
 
@@ -406,14 +431,13 @@ export class WorldStore {
     this.endStroke();
     const next = this.redoStack.pop();
     if (next === undefined) return;
-    this.undoStack.push(this.capture(next));
+    this.undoStack.push({ ...this.capture(next), ...(next.id === undefined ? {} : { id: next.id }) });
     this.apply(next);
   }
 
   private apply(snapshot: Snapshot): void {
     const change = this.restore(snapshot);
     this.lastMerge = null;
-    this.dirty = true;
     if (this.selection.kind === 'layer' && this.world.terrain.layers[this.selection.index] === undefined) this.selection = { kind: 'terrain' };
     if (this.selection.kind === 'foliage' && this.world.foliage[this.selection.index] === undefined) this.selection = { kind: 'terrain' };
     this.layer = Math.min(this.layer, Math.max(this.world.terrain.layers.length - 1, 0));

@@ -50,7 +50,7 @@ Moving around:
 - `W` `A` `S` `D` fly over the terrain and `Q` `E` move down and up; Shift goes faster;
 - `Home` frames the whole terrain.
 
-Every stroke is one undo step (`Ctrl+Z`, `Ctrl+Y`).
+Every stroke is one undo step (`Ctrl+Z`, `Ctrl+Y`). Undoing back to the saved state marks the world as saved again.
 
 ## Terrain
 
