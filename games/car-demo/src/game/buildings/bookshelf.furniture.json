@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Bookshelf",
+  "model": "bookshelf.glb",
+  "category": "storage",
+  "placement": "floor",
+  "footprint": [1, 0.32],
+  "height": 1.8,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Open shelves with books."
+}

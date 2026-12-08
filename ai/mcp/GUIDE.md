@@ -10,7 +10,7 @@ packages/framework/   @nox/framework — runtime (Game, GameObject, Behavior, Co
 packages/formats/     @nox/formats — file formats (zod) + JSON Schemas
 packages/cli/         @nox/cli — `npm run nox -- …` (create/describe/check)
 engine/scene-editor/  scene editor (served at /editor/scene by `npm run dev` in a game; /editor lists all editors)
-engine/vehicle-editor/, engine/character-editor/  /editor/vehicle, /editor/character; building editor planned
+engine/vehicle-editor/, engine/character-editor/, engine/building-editor/  /editor/vehicle, /editor/character, /editor/building
 templates/game/       template copied by create_game
 games/<name>/         one game per folder
 ai/mcp/               this MCP server
@@ -101,6 +101,15 @@ drivable with the framework's `Vehicle` component (`components/vehicle/vehicle.c
 drive it from code through `vehicle.input` (`throttle`, `brake`, `steer`, `handbrake`). Read
 `vehicle.speed` (m/s), `vehicle.data.camera`. Example: games/car-demo.
 
+## Buildings
+
+Houses and buildings come from the building editor (`src/game/buildings/<name>.building.json`,
+furniture items in `*.furniture.json`). Show one with the framework's `Building` component
+(`components/building/building.component.ts`: `export { Building as default } from '@nox/framework';`)
+on an object that renders an empty Group: `{ "type": "building", "properties": { "file": "<name>" } }`.
+It adds the geometry and fixed colliders; doors: `building.nearestDoor(position)`,
+`building.toggleDoor(door)`. Leave drawing walls and placing furniture to the person.
+
 ## Scenes
 
 ```json
@@ -124,12 +133,11 @@ building hierarchies inside an object's `render()`.
 1. `describe_game` to see the types, components, properties and scenes.
 2. `create_object` / `create_component` to scaffold files, then edit them with your file tools.
 3. Change scenes with `write_scene` (validated against the code) or let the person use the
-   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle` and `/editor/character` for vehicles and characters).
+   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle`, `/editor/character` and `/editor/building` for vehicles, characters and buildings).
 4. `check_game`, then `npm run check` at the repository root (types, lint, tests).
 
 ## What people do better in the editors
 
 Placing objects precisely, tuning values by eye, aligning items to hands in animations, setting
 up wheels, doors and seats, drawing walls. Prefer leaving those to the editors (scene, vehicle and
-character editors now; the building editor is planned, its file format already exists in
-@nox/formats) and focus on code, structure and logic.
+character and building editors) and focus on code, structure and logic.

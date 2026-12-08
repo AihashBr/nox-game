@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Kitchen counter",
+  "model": "kitchen-counter.glb",
+  "category": "kitchen",
+  "placement": "floor",
+  "footprint": [0.8, 0.62],
+  "height": 0.94,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Cabinet with a stone top."
+}

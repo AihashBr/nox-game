@@ -32,6 +32,9 @@ src/
 ├── vehicle.ts      Vehicle component (reads *.vehicle.json) + vehicle actions / touch layout
 ├── vehicle-model.ts   loads a vehicle's model and wheel pivots (component and scene editor)
 ├── vehicle-simulation.ts  Rapier ray-cast vehicle: chassis, wheels, engine, brakes, steering
+├── building.ts     Building component (reads *.building.json): model, colliders, doors
+├── building-model.ts  BuildingKit: geometry, PBR materials, furniture and lights from a building
+│                   file (shared with the building and scene editors); plan helpers
 ├── properties.ts   PropertyValue, applyProperties (name + type checked)
 ├── styles.ts       injects the UI layer CSS
 └── world.test.ts   Vitest tests (Registry, lifecycle order, properties, edit mode)
@@ -59,7 +62,8 @@ src/
   only an API; the game's programmer builds the front-end.
 - **Vehicles**: forward is -Z (Rapier's controller is set to +Z, engine forces negated); steering
   angle positive = left; `brakeForce` and `acceleration` are treated as m/s².
-- `Registry.load()` also reads `vehicles/*.vehicle.json` and the URLs of every asset file in
+- `Registry.load()` also reads `vehicles/*.vehicle.json`, `buildings/*.building.json`,
+  `buildings/*.furniture.json` and the URLs of every asset file in
   `src/game/` (`files`), so `game.assets` can load project paths in a build.
 - Scenes are validated by `@nox/formats` (zod) when the registry loads them.
 - Objects are created only by the framework (scenes, `game.spawn()`), never with `new`.
@@ -68,7 +72,7 @@ src/
 
 Audio, loading of textures on their own, physics extras (joints, raycasts, collision events,
 kinematic character controller, nested bodies), mouse look / pointer lock, runtime
-`addComponent()`, events between objects, prefabs, the generic `character` / `npc` / `building`
+`addComponent()`, events between objects, prefabs, the generic `character` / `npc`
 runtime pieces, and vehicle seats / doors / sound / deformation.
 
 ## Rules

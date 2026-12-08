@@ -330,6 +330,35 @@ export { Vehicle as default } from '@nox/framework';
   `data.camera` for a chase camera), `vehicle.physics.body` (Rapier body); call `vehicle.reset()`.
 - Not used yet: seats, doors and enter/exit animations, engine sound, deformation.
 
+## Buildings
+
+The `Building` component shows a house or building made with the building editor
+(`src/game/buildings/<name>.building.json`, its furniture in `*.furniture.json`, models and
+textures in the same folder). Expose it with `components/building/building.component.ts`:
+
+```ts
+export { Building as default } from '@nox/framework';
+```
+
+```json
+{ "type": "house", "name": "House", "position": [-18, 0, -14], "rotation": [0, 25, 0],
+  "components": [{ "type": "building", "properties": { "file": "demo-house" } }] }
+```
+
+- The object renders an empty `Group` and is a direct child of the scene. The scene editor shows
+  the building.
+- It builds walls, openings (window glass, door leaves), rooms, stairs, roofs, furniture and lamp
+  lights, with PBR materials (color, normal, roughness, metalness, ORM, AO, bump and emissive
+  maps; texture repeat in meters).
+- `collisions: true` (default, needs `game.physics`): one fixed body with trimesh colliders for
+  walls, floors, stairs and roofs, boxes for furniture with collision, and a box per door leaf that
+  turns off while the door is open.
+- Doors: `building.doors` (every door: `open`, `amount` 0–1), `building.nearestDoor(position)`
+  (openable doors only), `building.setDoorOpen(door, open)`, `building.toggleDoor(door)`; doors
+  swing open in 0.6 s.
+- `building.model` (`root`, `levels`, `lights`) and `building.data` (the file) for anything else.
+  `BuildingKit` builds the same model outside a game (the building editor and scene editor use it).
+
 ## Frame order
 
 Every frame the framework:

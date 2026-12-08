@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Nightstand",
+  "model": "nightstand.glb",
+  "category": "storage",
+  "placement": "floor",
+  "footprint": [0.45, 0.43],
+  "height": 0.5,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Small table with a drawer."
+}

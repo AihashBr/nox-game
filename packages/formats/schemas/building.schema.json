@@ -17,6 +17,20 @@
       "type": "string",
       "minLength": 1
     },
+    "interior": {
+      "default": true,
+      "description": "false: only the outside is built (closed doors, dark windows, no rooms or furniture), e.g. for background buildings.",
+      "type": "boolean"
+    },
+    "foundation": {
+      "default": 0,
+      "description": "The ground level sits this high on a base, meters.",
+      "type": "number",
+      "minimum": 0
+    },
+    "foundationMaterial": {
+      "type": "string"
+    },
     "gridSize": {
       "default": 0.25,
       "description": "Editor snapping, meters.",
@@ -32,31 +46,93 @@
       "additionalProperties": {
         "type": "object",
         "properties": {
+          "label": {
+            "description": "Name shown in the editor.",
+            "type": "string"
+          },
           "color": {
             "default": "#ffffff",
+            "description": "Base color; multiplies the color map.",
             "type": "string",
-            "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
-            "description": "Hex color, e.g. \"#ff8800\"."
+            "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
           },
           "map": {
-            "description": "Color (albedo) texture.",
+            "description": "Color (albedo / base color) texture.",
             "type": "string",
             "minLength": 1
           },
           "normalMap": {
+            "description": "Tangent-space normal map (OpenGL style; use normalScale [1, -1] for DirectX maps).",
             "type": "string",
-            "minLength": 1,
-            "description": "Path to a file, relative to the file that references it."
+            "minLength": 1
+          },
+          "normalScale": {
+            "default": [
+              1,
+              1
+            ],
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
           },
           "roughnessMap": {
+            "description": "Roughness in the green channel (a grayscale image works).",
+            "type": "string",
+            "minLength": 1
+          },
+          "metalnessMap": {
+            "description": "Metalness in the blue channel (a grayscale image works).",
+            "type": "string",
+            "minLength": 1
+          },
+          "ormMap": {
+            "description": "Packed map (glTF style): ambient occlusion in red, roughness in green, metalness in blue. Used for the three when they are not set on their own.",
+            "type": "string",
+            "minLength": 1
+          },
+          "aoMap": {
+            "description": "Ambient occlusion in the red channel.",
+            "type": "string",
+            "minLength": 1
+          },
+          "aoIntensity": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0
+          },
+          "bumpMap": {
+            "description": "Height / displacement image, used as a bump map (white = high).",
+            "type": "string",
+            "minLength": 1
+          },
+          "bumpScale": {
+            "default": 1,
+            "type": "number"
+          },
+          "emissive": {
+            "default": "#000000",
+            "description": "Light the surface gives off (black = none).",
+            "type": "string",
+            "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
+          },
+          "emissiveMap": {
             "type": "string",
             "minLength": 1,
             "description": "Path to a file, relative to the file that references it."
           },
-          "aoMap": {
-            "type": "string",
-            "minLength": 1,
-            "description": "Path to a file, relative to the file that references it."
+          "emissiveIntensity": {
+            "default": 1,
+            "type": "number",
+            "minimum": 0
           },
           "roughness": {
             "default": 0.8,
@@ -66,6 +142,13 @@
           },
           "metalness": {
             "default": 0,
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "opacity": {
+            "default": 1,
+            "description": "Below 1 the surface is see-through (glass).",
             "type": "number",
             "minimum": 0,
             "maximum": 1
@@ -88,6 +171,11 @@
             "items": false,
             "minItems": 2,
             "maxItems": 2
+          },
+          "rotation": {
+            "default": 0,
+            "description": "Texture rotation, degrees.",
+            "type": "number"
           }
         },
         "additionalProperties": false
@@ -101,10 +189,12 @@
         "properties": {
           "elevation": {
             "default": 0,
+            "description": "Height of this level floor, meters.",
             "type": "number"
           },
           "height": {
             "default": 2.8,
+            "description": "Floor-to-ceiling height; walls default to it.",
             "type": "number",
             "exclusiveMinimum": 0
           },
@@ -157,12 +247,12 @@
                   "type": "number",
                   "exclusiveMinimum": 0
                 },
-                "inside": {
-                  "description": "Material id of the inner face.",
+                "left": {
+                  "description": "Material id of the face on the left (walking from start to end).",
                   "type": "string"
                 },
-                "outside": {
-                  "description": "Material id of the outer face.",
+                "right": {
+                  "description": "Material id of the face on the right.",
                   "type": "string"
                 },
                 "openings": {
@@ -199,12 +289,50 @@
                         "minimum": 0
                       },
                       "model": {
-                        "description": "Door/window model placed in the opening.",
+                        "description": "Door/window model placed in the opening instead of the built-in one.",
                         "type": "string",
                         "minLength": 1
                       },
+                      "frame": {
+                        "description": "Material id of the built-in frame and door leaf.",
+                        "type": "string"
+                      },
+                      "panes": {
+                        "default": [
+                          2,
+                          1
+                        ],
+                        "description": "Built-in windows: columns and rows of glass panes.",
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 8
+                          },
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 8
+                          }
+                        ],
+                        "items": false,
+                        "minItems": 2,
+                        "maxItems": 2
+                      },
                       "openable": {
                         "default": true,
+                        "description": "Doors: can be opened at runtime.",
+                        "type": "boolean"
+                      },
+                      "flip": {
+                        "default": false,
+                        "description": "Doors: open towards the right side of the wall instead of the left.",
+                        "type": "boolean"
+                      },
+                      "hingeAtEnd": {
+                        "default": false,
+                        "description": "Doors: hinge on the side nearer the wall end.",
                         "type": "boolean"
                       }
                     },
@@ -226,55 +354,246 @@
               "additionalProperties": false
             }
           },
+          "rooms": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "default": "",
+                  "type": "string"
+                },
+                "points": {
+                  "minItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "description": "Outline on the floor plan, [x, z] meters, in order."
+                },
+                "floor": {
+                  "description": "Floor material id (defaults to the level floor material).",
+                  "type": "string"
+                },
+                "ceiling": {
+                  "description": "Ceiling material id (defaults to the level ceiling material).",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "points"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "furniture": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Name of the furniture file: \"sofa\" for sofa.furniture.json."
+                },
+                "position": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "description": "[x, height above the level floor, z], meters."
+                },
+                "rotation": {
+                  "default": 0,
+                  "description": "Turn around the vertical axis, degrees.",
+                  "type": "number"
+                },
+                "tint": {
+                  "description": "Multiplies the colors of the model.",
+                  "type": "string",
+                  "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
+                }
+              },
+              "required": [
+                "item",
+                "position"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "stairs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Center of the bottom step edge, [x, z]."
+                },
+                "direction": {
+                  "default": 0,
+                  "description": "Climbing direction, degrees: 0 = towards -Z, 90 = towards -X.",
+                  "type": "number"
+                },
+                "width": {
+                  "default": 1,
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "length": {
+                  "default": 3.6,
+                  "description": "Horizontal run, meters.",
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "material": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "start"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "roofs": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "default": "gable",
+                  "type": "string",
+                  "enum": [
+                    "flat",
+                    "gable",
+                    "hip",
+                    "shed"
+                  ]
+                },
+                "min": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "Corner of the covered rectangle, [x, z] (without overhang)."
+                },
+                "max": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 2,
+                  "maxItems": 2
+                },
+                "pitch": {
+                  "default": 30,
+                  "description": "Slope, degrees.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 75
+                },
+                "overhang": {
+                  "default": 0.4,
+                  "type": "number",
+                  "minimum": 0
+                },
+                "ridge": {
+                  "default": "x",
+                  "description": "Axis the ridge runs along (gable, hip); shed roofs slope down towards +Z or +X.",
+                  "type": "string",
+                  "enum": [
+                    "x",
+                    "z"
+                  ]
+                },
+                "material": {
+                  "type": "string"
+                },
+                "gable": {
+                  "description": "Material id of the triangular gable ends (defaults to the roof material).",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": false
+            }
+          },
           "floorMaterial": {
+            "description": "Default floor material of the rooms.",
             "type": "string"
           },
           "ceilingMaterial": {
+            "description": "Default ceiling material of the rooms.",
             "type": "string"
           },
           "ceiling": {
             "default": true,
+            "description": "Draw ceilings under the rooms.",
             "type": "boolean"
           }
         },
         "additionalProperties": false
       }
-    },
-    "roof": {
-      "default": {
-        "type": "flat",
-        "pitch": 30,
-        "overhang": 0.3
-      },
-      "type": "object",
-      "properties": {
-        "type": {
-          "default": "flat",
-          "type": "string",
-          "enum": [
-            "flat",
-            "gable",
-            "hip",
-            "none"
-          ]
-        },
-        "pitch": {
-          "default": 30,
-          "description": "Degrees.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 80
-        },
-        "overhang": {
-          "default": 0.3,
-          "type": "number",
-          "minimum": 0
-        },
-        "material": {
-          "type": "string"
-        }
-      },
-      "additionalProperties": false
     }
   },
   "required": [
@@ -285,5 +604,5 @@
   ],
   "additionalProperties": false,
   "title": "Nox building",
-  "description": "A building made of floors, walls, doors and windows."
+  "description": "A house or building: floors with walls, doors, windows, rooms, furniture, stairs and roofs."
 }

@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Armchair",
+  "model": "armchair.glb",
+  "category": "seating",
+  "placement": "floor",
+  "footprint": [0.85, 0.85],
+  "height": 0.9,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "A deep armchair."
+}

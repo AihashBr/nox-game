@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Dining table",
+  "model": "dining-table.glb",
+  "category": "surfaces",
+  "placement": "floor",
+  "footprint": [1.3, 0.85],
+  "height": 0.77,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Table for four."
+}

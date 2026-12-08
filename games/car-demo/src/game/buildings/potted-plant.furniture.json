@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Potted plant",
+  "model": "potted-plant.glb",
+  "category": "plants",
+  "placement": "floor",
+  "footprint": [0.61, 0.62],
+  "height": 1.13,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "A leafy plant in a clay pot."
+}

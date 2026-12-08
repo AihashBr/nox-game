@@ -14,7 +14,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { SceneObject, Vec3 } from '@nox/formats';
-import { Assets, Vehicle, type GameObject, type Registry } from '@nox/framework';
+import { Assets, Building, BuildingKit, Vehicle, type GameObject, type Registry } from '@nox/framework';
 import { World, loadVehicleModel } from '@nox/framework/internal';
 import { round } from './dom';
 import type { EditorStore } from './store';
@@ -185,6 +185,7 @@ export class Viewport {
       const instance = this.world.create(this.world.blueprintOf(object));
       this.instances.set(object, instance);
       this.previewVehicle(instance);
+      this.previewBuilding(instance);
       return null;
     } catch (error: unknown) {
       return error instanceof Error ? error.message : String(error);
@@ -207,6 +208,23 @@ export class Viewport {
       this.store.setStatus(`Vehicle "${file.name}": ${error instanceof Error ? error.message : String(error)}`);
     });
   }
+
+  /** Components do not run in the editor: build the house of a `building` component anyway. */
+  private previewBuilding(instance: GameObject): void {
+    const building = instance.components.find((component): component is Building => component instanceof Building);
+    if (building === undefined || building.properties.file === '') return;
+    try {
+      const file = this.registry.building(building.properties.file);
+      this.assets.setFiles(this.registry.files);
+      this.buildingKit ??= new BuildingKit(this.assets);
+      const model = this.buildingKit.build(file.data, file.folder, (name) => this.registry.furniture(name));
+      instance.node.add(model.root);
+    } catch (error: unknown) {
+      this.store.setStatus(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private buildingKit: BuildingKit | null = null;
 
   private selectedNode(): Object3D | null {
     const { selected } = this.store;

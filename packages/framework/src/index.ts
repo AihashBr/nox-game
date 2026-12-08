@@ -1,6 +1,15 @@
 // Public API of the framework. Game code imports from '@nox/framework'.
 export { Assets, type Model } from './assets';
 export { Behavior, type BehaviorClass } from './behavior';
+export { Building, type DoorState } from './building';
+export {
+  BuildingKit,
+  buildingPartOf,
+  type BuildingDoor,
+  type BuildingModel,
+  type BuildingPart,
+  type LevelModel,
+} from './building-model';
 export { Component, type ComponentClass } from './component';
 export {
   Controls,
@@ -30,7 +39,15 @@ export type { Lifecycle } from './lifecycle';
 export { ObjectUI, type ObjectUIClass, type UIAnchor } from './object-ui';
 export type { Properties, PropertyValue, Vector3Tuple } from './properties';
 export { RigidBody } from './rigid-body';
-export { Registry, type ComponentType, type GameModules, type ObjectType, type VehicleFile } from './registry';
+export {
+  Registry,
+  type BuildingFile,
+  type ComponentType,
+  type FurnitureFile,
+  type GameModules,
+  type ObjectType,
+  type VehicleFile,
+} from './registry';
 export {
   TouchControls,
   type TouchVisibility,

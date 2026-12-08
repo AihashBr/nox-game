@@ -1,0 +1,16 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Ceiling lamp",
+  "model": "ceiling-lamp.glb",
+  "category": "lighting",
+  "placement": "ceiling",
+  "footprint": [0.3, 0.3],
+  "height": 0.63,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": false,
+  "light": { "color": "#ffd9a0", "intensity": 6, "distance": 7, "offset": [0, 0.1, 0], "shadows": false },
+  "description": "Glass globe hanging from the ceiling."
+}

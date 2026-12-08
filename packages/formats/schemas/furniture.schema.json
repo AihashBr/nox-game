@@ -1,0 +1,198 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.furniture"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "glTF/GLB model, relative to this file."
+    },
+    "category": {
+      "default": "misc",
+      "type": "string",
+      "enum": [
+        "seating",
+        "surfaces",
+        "beds",
+        "storage",
+        "kitchen",
+        "bathroom",
+        "lighting",
+        "electronics",
+        "decor",
+        "plants",
+        "outdoor",
+        "misc"
+      ]
+    },
+    "placement": {
+      "default": "floor",
+      "description": "floor: stands on the floor; wall: hangs on a wall (its back at the wall); surface: on tables and counters; ceiling: hangs from the ceiling.",
+      "type": "string",
+      "enum": [
+        "floor",
+        "wall",
+        "surface",
+        "ceiling"
+      ]
+    },
+    "footprint": {
+      "default": [
+        1,
+        1
+      ],
+      "description": "Width (X) and depth (Z) in meters, for snapping and collisions.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "height": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "modelOffset": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Moves the model so its bottom center is at the origin and its front faces +Z.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "modelRotation": {
+      "default": [
+        0,
+        0,
+        0
+      ],
+      "description": "Degrees.",
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "scale": {
+      "default": 1,
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "collision": {
+      "default": true,
+      "description": "Solid at runtime (a box of footprint × height).",
+      "type": "boolean"
+    },
+    "light": {
+      "description": "Lamps: a point light.",
+      "type": "object",
+      "properties": {
+        "color": {
+          "default": "#ffd9a0",
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+          "description": "Hex color, e.g. \"#ff8800\"."
+        },
+        "intensity": {
+          "default": 4,
+          "type": "number",
+          "minimum": 0
+        },
+        "distance": {
+          "default": 6,
+          "type": "number",
+          "minimum": 0
+        },
+        "offset": {
+          "default": [
+            0,
+            1,
+            0
+          ],
+          "description": "Where the light is, from the item origin.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "shadows": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "description": {
+      "default": "",
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name",
+    "model"
+  ],
+  "additionalProperties": false,
+  "title": "Nox furniture",
+  "description": "A catalog item for buildings: furniture, lamps, decoration."
+}

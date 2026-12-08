@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Toilet",
+  "model": "toilet.glb",
+  "category": "bathroom",
+  "placement": "floor",
+  "footprint": [0.44, 0.62],
+  "height": 0.78,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Toilet with a cistern."
+}

@@ -1,0 +1,16 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Floor lamp",
+  "model": "floor-lamp.glb",
+  "category": "lighting",
+  "placement": "floor",
+  "footprint": [0.44, 0.44],
+  "height": 1.65,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "light": { "color": "#ffd9a0", "intensity": 5, "distance": 6, "offset": [0, 1.45, 0], "shadows": false },
+  "description": "Lamp with a fabric shade."
+}

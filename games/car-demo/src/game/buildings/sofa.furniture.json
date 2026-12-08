@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Sofa",
+  "model": "sofa.glb",
+  "category": "seating",
+  "placement": "floor",
+  "footprint": [2, 0.9],
+  "height": 0.92,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Three-seat sofa with cushions."
+}

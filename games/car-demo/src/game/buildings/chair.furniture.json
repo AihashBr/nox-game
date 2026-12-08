@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Chair",
+  "model": "chair.glb",
+  "category": "seating",
+  "placement": "floor",
+  "footprint": [0.44, 0.44],
+  "height": 0.94,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Wooden dining chair."
+}

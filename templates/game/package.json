@@ -16,6 +16,7 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@nox/building-editor": "*",
     "@nox/character-editor": "*",
     "@nox/scene-editor": "*",
     "@nox/vehicle-editor": "*"

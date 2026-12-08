@@ -1,0 +1,644 @@
+{
+  "format": "nox.building",
+  "version": 1,
+  "name": "Demo house",
+  "interior": true,
+  "foundation": 0.15,
+  "foundationMaterial": "stone",
+  "gridSize": 0.25,
+  "materials": {
+    "brick": {
+      "label": "Red brick",
+      "color": "#ffffff",
+      "map": "brick.png",
+      "normalMap": "brick-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "brick-roughness.png",
+      "aoMap": "brick-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1, 1],
+      "rotation": 0
+    },
+    "render": {
+      "label": "White render",
+      "color": "#efe8da",
+      "map": "plaster.png",
+      "normalMap": "plaster-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "plaster-roughness.png",
+      "aoMap": "plaster-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [0.5, 0.5],
+      "rotation": 0
+    },
+    "plaster": {
+      "label": "Plaster",
+      "color": "#f3eee4",
+      "map": "plaster.png",
+      "normalMap": "plaster-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "plaster-roughness.png",
+      "aoMap": "plaster-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [0.5, 0.5],
+      "rotation": 0
+    },
+    "sage": {
+      "label": "Sage paint",
+      "color": "#b7c6a2",
+      "map": "plaster.png",
+      "normalMap": "plaster-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "plaster-roughness.png",
+      "aoMap": "plaster-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [0.5, 0.5],
+      "rotation": 0
+    },
+    "sky-blue": {
+      "label": "Sky blue paint",
+      "color": "#a9c0d8",
+      "map": "plaster.png",
+      "normalMap": "plaster-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "plaster-roughness.png",
+      "aoMap": "plaster-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [0.5, 0.5],
+      "rotation": 0
+    },
+    "oak": {
+      "label": "Oak planks",
+      "color": "#ffffff",
+      "map": "oak.png",
+      "normalMap": "oak-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "oak-roughness.png",
+      "aoMap": "oak-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [0.75, 0.75],
+      "rotation": 0
+    },
+    "tiles": {
+      "label": "White tiles",
+      "color": "#ffffff",
+      "map": "tiles.png",
+      "normalMap": "tiles-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "tiles-roughness.png",
+      "aoMap": "tiles-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1, 1],
+      "rotation": 0
+    },
+    "roof-tiles": {
+      "label": "Clay roof tiles",
+      "color": "#ffffff",
+      "map": "roof-tiles.png",
+      "normalMap": "roof-tiles-normal.png",
+      "normalScale": [1, 1],
+      "ormMap": "roof-tiles-orm.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1.5, 1.5],
+      "rotation": 0
+    },
+    "stone": {
+      "label": "Stone",
+      "color": "#ffffff",
+      "map": "stone.png",
+      "normalMap": "stone-normal.png",
+      "normalScale": [1, 1],
+      "roughnessMap": "stone-roughness.png",
+      "aoMap": "stone-ao.png",
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 1,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1, 1],
+      "rotation": 0
+    },
+    "dark-wood": {
+      "label": "Dark wood",
+      "color": "#7a5034",
+      "map": "oak.png",
+      "normalMap": "oak-normal.png",
+      "normalScale": [1, 1],
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 0.55,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1, 1],
+      "rotation": 90
+    },
+    "white-frame": {
+      "label": "White frame",
+      "color": "#f4f3ee",
+      "normalScale": [1, 1],
+      "aoIntensity": 1,
+      "bumpScale": 1,
+      "emissive": "#000000",
+      "emissiveIntensity": 1,
+      "roughness": 0.4,
+      "metalness": 0,
+      "opacity": 1,
+      "repeat": [1, 1],
+      "rotation": 0
+    }
+  },
+  "floors": [
+    {
+      "elevation": 0,
+      "height": 2.8,
+      "walls": [
+        {
+          "id": "w1",
+          "start": [-5, -4],
+          "end": [5, -4],
+          "thickness": 0.2,
+          "left": "brick",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 1.4,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            },
+            {
+              "type": "window",
+              "offset": 8,
+              "width": 0.7,
+              "height": 0.6,
+              "sill": 1.5,
+              "panes": [1, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w2",
+          "start": [5, -4],
+          "end": [5, 4],
+          "thickness": 0.2,
+          "left": "brick",
+          "right": "sage",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 5.5,
+              "width": 1.2,
+              "height": 1.1,
+              "sill": 1,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w3",
+          "start": [5, 4],
+          "end": [-5, 4],
+          "thickness": 0.2,
+          "left": "brick",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 2,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            },
+            {
+              "type": "door",
+              "offset": 6.5,
+              "width": 1,
+              "height": 2.1,
+              "sill": 0,
+              "frame": "dark-wood",
+              "panes": [1, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            },
+            {
+              "type": "window",
+              "offset": 8.5,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w4",
+          "start": [-5, 4],
+          "end": [-5, -4],
+          "thickness": 0.2,
+          "left": "brick",
+          "right": "plaster",
+          "openings": []
+        },
+        {
+          "id": "w5",
+          "start": [1, -4],
+          "end": [1, 4],
+          "thickness": 0.2,
+          "left": "sage",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "door",
+              "offset": 4.2,
+              "width": 0.9,
+              "height": 2.1,
+              "sill": 0,
+              "frame": "white-frame",
+              "panes": [1, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w6",
+          "start": [1, -1],
+          "end": [5, -1],
+          "thickness": 0.2,
+          "left": "tiles",
+          "right": "sage",
+          "openings": [
+            {
+              "type": "door",
+              "offset": 2.5,
+              "width": 0.8,
+              "height": 2.1,
+              "sill": 0,
+              "frame": "white-frame",
+              "panes": [1, 1],
+              "openable": true,
+              "flip": true,
+              "hingeAtEnd": false
+            }
+          ]
+        }
+      ],
+      "rooms": [
+        {
+          "id": "living",
+          "name": "Living room",
+          "points": [
+            [-5, -4],
+            [1, -4],
+            [1, 4],
+            [-5, 4]
+          ]
+        },
+        {
+          "id": "bath",
+          "name": "Bathroom",
+          "points": [
+            [1, -4],
+            [5, -4],
+            [5, -1],
+            [1, -1]
+          ],
+          "floor": "tiles"
+        },
+        {
+          "id": "kitchen",
+          "name": "Kitchen",
+          "points": [
+            [1, -1],
+            [5, -1],
+            [5, 4],
+            [1, 4]
+          ],
+          "floor": "tiles"
+        }
+      ],
+      "furniture": [
+        { "item": "rug", "position": [-1.5, 0, 0.4], "rotation": 0 },
+        { "item": "sofa", "position": [-1.5, 0, 1.3], "rotation": 180 },
+        { "item": "coffee-table", "position": [-1.5, 0, -0.4], "rotation": 0 },
+        { "item": "tv-stand", "position": [-1.5, 0, -3.65], "rotation": 0 },
+        { "item": "armchair", "position": [0.2, 0, 0.2], "rotation": -90, "tint": "#9fb5c8" },
+        { "item": "floor-lamp", "position": [0.5, 0, 1.6], "rotation": 0 },
+        { "item": "potted-plant", "position": [0.55, 0, -3.5], "rotation": 0 },
+        { "item": "bookshelf", "position": [-3.2, 0, -3.72], "rotation": 0 },
+        { "item": "painting", "position": [-2.6, 1.6, 3.88], "rotation": 180 },
+        { "item": "fridge", "position": [4.55, 0, -0.45], "rotation": -90 },
+        { "item": "kitchen-counter", "position": [4.6, 0, 0.35], "rotation": -90 },
+        { "item": "stove", "position": [4.6, 0, 1.05], "rotation": -90 },
+        { "item": "kitchen-counter", "position": [4.6, 0, 1.75], "rotation": -90 },
+        { "item": "dining-table", "position": [2.6, 0, 2.5], "rotation": 0 },
+        { "item": "chair", "position": [2.6, 0, 1.85], "rotation": 0 },
+        { "item": "chair", "position": [2.6, 0, 3.15], "rotation": 180 },
+        { "item": "chair", "position": [1.75, 0, 2.5], "rotation": 90 },
+        { "item": "chair", "position": [3.45, 0, 2.5], "rotation": -90 },
+        { "item": "ceiling-lamp", "position": [2.6, 2.19, 2.5], "rotation": 0 },
+        { "item": "ceiling-lamp", "position": [-1.5, 2.19, 0.4], "rotation": 0 },
+        { "item": "bathtub", "position": [3.9, 0, -3.5], "rotation": 0 },
+        { "item": "vanity", "position": [1.35, 0, -2.3], "rotation": 90 },
+        { "item": "toilet", "position": [1.4, 0, -3.45], "rotation": 90 },
+        { "item": "ceiling-lamp", "position": [3, 2.19, -2.5], "rotation": 0 }
+      ],
+      "stairs": [
+        { "start": [-4.35, 3], "direction": 0, "width": 1, "length": 4.32, "material": "oak" }
+      ],
+      "roofs": [],
+      "floorMaterial": "oak",
+      "ceiling": true
+    },
+    {
+      "elevation": 2.8,
+      "height": 2.7,
+      "walls": [
+        {
+          "id": "w7",
+          "start": [-5, -4],
+          "end": [5, -4],
+          "thickness": 0.2,
+          "left": "render",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 3.2,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            },
+            {
+              "type": "window",
+              "offset": 7.5,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w8",
+          "start": [5, -4],
+          "end": [5, 4],
+          "thickness": 0.2,
+          "left": "render",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 4,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w9",
+          "start": [5, 4],
+          "end": [-5, 4],
+          "thickness": 0.2,
+          "left": "render",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 2.5,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            },
+            {
+              "type": "window",
+              "offset": 6.8,
+              "width": 1.2,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w10",
+          "start": [-5, 4],
+          "end": [-5, -4],
+          "thickness": 0.2,
+          "left": "render",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "window",
+              "offset": 6,
+              "width": 0.9,
+              "height": 1.3,
+              "sill": 0.85,
+              "panes": [2, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w11",
+          "start": [-3.6, -4],
+          "end": [-3.6, 4],
+          "thickness": 0.2,
+          "left": "sky-blue",
+          "right": "plaster",
+          "openings": [
+            {
+              "type": "door",
+              "offset": 1.5,
+              "width": 0.9,
+              "height": 2.1,
+              "sill": 0,
+              "frame": "white-frame",
+              "panes": [1, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": false
+            }
+          ]
+        },
+        {
+          "id": "w12",
+          "start": [0, -4],
+          "end": [0, 4],
+          "thickness": 0.2,
+          "left": "plaster",
+          "right": "sky-blue",
+          "openings": [
+            {
+              "type": "door",
+              "offset": 6.5,
+              "width": 0.9,
+              "height": 2.1,
+              "sill": 0,
+              "frame": "white-frame",
+              "panes": [1, 1],
+              "openable": true,
+              "flip": false,
+              "hingeAtEnd": true
+            }
+          ]
+        }
+      ],
+      "rooms": [
+        {
+          "id": "landing",
+          "name": "Landing",
+          "points": [
+            [-5, -4],
+            [-3.6, -4],
+            [-3.6, 4],
+            [-5, 4]
+          ]
+        },
+        {
+          "id": "bedroom",
+          "name": "Blue bedroom",
+          "points": [
+            [-3.6, -4],
+            [0, -4],
+            [0, 4],
+            [-3.6, 4]
+          ]
+        },
+        {
+          "id": "guest",
+          "name": "Guest room",
+          "points": [
+            [0, -4],
+            [5, -4],
+            [5, 4],
+            [0, 4]
+          ]
+        }
+      ],
+      "furniture": [
+        { "item": "bed", "position": [-1.8, 0, -2.85], "rotation": 0 },
+        { "item": "nightstand", "position": [-0.5, 0, -3.65], "rotation": 0 },
+        { "item": "table-lamp", "position": [-0.5, 0.5, -3.65], "rotation": 0 },
+        { "item": "wardrobe", "position": [-1.8, 0, 3.6], "rotation": 180 },
+        { "item": "rug", "position": [-1.8, 0, -0.9], "rotation": 90 },
+        { "item": "ceiling-lamp", "position": [-1.8, 2.0900000000000003, 0], "rotation": 0 },
+        { "item": "bed", "position": [2.5, 0, -2.85], "rotation": 0, "tint": "#e6d2b5" },
+        { "item": "nightstand", "position": [3.65, 0, -3.65], "rotation": 0 },
+        { "item": "table-lamp", "position": [3.65, 0.5, -3.65], "rotation": 0 },
+        { "item": "wardrobe", "position": [4.58, 0, 2.2], "rotation": -90 },
+        { "item": "potted-plant", "position": [0.45, 0, 3.5], "rotation": 0 },
+        { "item": "armchair", "position": [1, 0, 1], "rotation": 135, "tint": "#c98d6a" },
+        { "item": "ceiling-lamp", "position": [2.5, 2.0900000000000003, 0], "rotation": 0 },
+        { "item": "potted-plant", "position": [-4.5, 0, -3.5], "rotation": 0 }
+      ],
+      "stairs": [],
+      "roofs": [
+        {
+          "type": "hip",
+          "min": [-5.1, -4.1],
+          "max": [5.1, 4.1],
+          "pitch": 28,
+          "overhang": 0.5,
+          "ridge": "x",
+          "material": "roof-tiles"
+        }
+      ],
+      "floorMaterial": "oak",
+      "ceiling": true
+    }
+  ]
+}

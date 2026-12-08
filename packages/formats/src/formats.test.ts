@@ -176,16 +176,64 @@ describe('character format', () => {
 });
 
 describe('building format', () => {
+  const base = { format: 'nox.building', version: 1, name: 'House' };
+
   it('rejects unknown materials', () => {
+    const result = parseFormat('building', { ...base, floors: [{ walls: [{ id: 'w1', start: [0, 0], end: [4, 0], left: 'brick' }] }] });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues[0]).toEqual({ path: 'floors[0].walls[0].left', message: 'unknown material "brick"' });
+  });
+
+  it('fills in defaults for rooms, furniture, stairs and roofs', () => {
     const result = parseFormat('building', {
-      format: 'nox.building',
-      version: 1,
-      name: 'House',
-      floors: [{ walls: [{ id: 'w1', start: [0, 0], end: [4, 0], outside: 'brick' }] }],
+      ...base,
+      materials: { tiles: { map: 'tiles.png', normalMap: 'tiles-normal.png', repeat: [2, 2] } },
+      floors: [
+        {
+          walls: [{ id: 'w1', start: [0, 0], end: [4, 0], openings: [{ type: 'door', offset: 2, width: 0.9, height: 2.1 }] }],
+          rooms: [{ id: 'r1', points: [[0, 0], [4, 0], [4, 3]], floor: 'tiles' }],
+          furniture: [{ item: 'sofa', position: [1, 0, 1] }],
+          stairs: [{ start: [1, 1] }],
+          roofs: [{ min: [0, 0], max: [4, 3] }],
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const [level] = result.value.floors;
+    expect(result.value.interior).toBe(true);
+    expect(result.value.materials.tiles?.normalScale).toEqual([1, 1]);
+    expect(level?.roofs[0]?.type).toBe('gable');
+    expect(level?.furniture[0]?.rotation).toBe(0);
+    expect(level?.walls[0]?.openings[0]?.panes).toEqual([2, 1]);
+  });
+
+  it('checks that openings fit in their wall and wall ids are unique', () => {
+    const result = parseFormat('building', {
+      ...base,
+      floors: [
+        { walls: [{ id: 'w1', start: [0, 0], end: [2, 0], openings: [{ type: 'window', offset: 1.8, width: 1, height: 1, sill: 2.5 }] }] },
+        { walls: [{ id: 'w1', start: [0, 0], end: [2, 0] }] },
+      ],
     });
     expect(result.ok).toBe(false);
     if (result.ok) return;
-    expect(result.issues[0]).toEqual({ path: 'floors[0].walls[0].outside', message: 'unknown material "brick"' });
+    expect(result.issues.map((issue) => issue.path)).toEqual([
+      'floors[0].walls[0].openings[0].offset',
+      'floors[0].walls[0].openings[0].height',
+      'floors[1].walls[0].id',
+    ]);
+  });
+});
+
+describe('furniture format', () => {
+  it('accepts a lamp with a light', () => {
+    const result = parseFormat('furniture', { format: 'nox.furniture', version: 1, name: 'Lamp', model: 'lamp.glb', category: 'lighting', light: {} });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.light?.distance).toBe(6);
+    expect(result.value.placement).toBe('floor');
   });
 });
 

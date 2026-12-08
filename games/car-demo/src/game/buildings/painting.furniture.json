@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Painting",
+  "model": "painting.glb",
+  "category": "decor",
+  "placement": "wall",
+  "footprint": [0.9, 0.05],
+  "height": 0.65,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": false,
+  "description": "Framed landscape (hangs on a wall)."
+}

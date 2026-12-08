@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { building } from './building';
+import { building, furniture } from './building';
 import { character } from './character';
 import { route } from './route';
 import { scene } from './scene';
@@ -14,7 +14,7 @@ export * from './scene';
 export * from './vehicle';
 
 /** Every file format, by the name used for its JSON Schema (`schemas/<name>.schema.json`). */
-export const formats = { scene, character, vehicle, building, route } as const;
+export const formats = { scene, character, vehicle, building, furniture, route } as const;
 export type FormatName = keyof typeof formats;
 
 /** File name pattern of each format (used by editors, VS Code and the MCP server). */
@@ -23,6 +23,7 @@ export const formatFiles: Readonly<Record<FormatName, string>> = {
   character: '*.character.json',
   vehicle: '*.vehicle.json',
   building: '*.building.json',
+  furniture: '*.furniture.json',
   route: '*.route.json',
 };
 

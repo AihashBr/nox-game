@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "TV and stand",
+  "model": "tv-stand.glb",
+  "category": "electronics",
+  "placement": "floor",
+  "footprint": [1.5, 0.42],
+  "height": 1.28,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Low cabinet with a flat TV."
+}

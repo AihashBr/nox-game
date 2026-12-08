@@ -11,8 +11,8 @@ items to hands in animations, configuring wheels/doors/seats, drawing houses. Th
 that in the editors; the AI writes code. The owner asked for: a scene editor, a character editor
 (animation slots, attachments with per-animation keyframes, animation tweaks, player/NPC settings,
 routes with stop points), a vehicle editor (4 wheels with suspension, enterable, doors, seats,
-enter/exit animations) and a building editor (walls, doors, windows, textures, normal maps),
-as web tools (a desktop app was considered and dropped). The owner explicitly allowed going beyond.
+enter/exit animations) and a building editor (walls, doors, windows, textures, normal maps; later
+also interiors like a life-sim build mode, importable furniture and PBR textures), as web tools (a desktop app was considered and dropped). The owner explicitly allowed going beyond.
 
 ## Decisions
 
@@ -58,8 +58,21 @@ scale multiplied; bone tracks are relative to the clip pose, or absolute in `rep
 sampling and set fallback live in `@nox/formats` (`sampleKeyframes`, `resolveAnimation`) so the
 future runtime matches the editor. Demo: `games/car-demo/src/game/characters/mannequin.*`. See its README.
 
+## Building editor (`building-editor/`, working)
+
+Same pattern (`assetEditorPlugin` with `extraFormats` for furniture): serves `/editor/building`,
+`/__nox/buildings`, `/__nox/furniture` and `/__nox/building-files`, files in `src/game/buildings/`.
+Build-mode inspired (mechanics only; own names and art): levels, wall chains and rooms (closed
+walls become rooms: planar-graph faces in `plan.ts`), openings dragged along walls, paint per wall
+side (`left` / `right`), furniture catalog (`*.furniture.json`), stairs, roofs, cutaway view,
+undo/redo (JSON snapshots). Geometry comes from the framework's `BuildingKit`, which the runtime
+`Building` component also uses, so editor and game match. Wall-local space: X along the wall,
+Y up, +Z the right side. Demo: `games/car-demo/src/game/buildings/demo-house.*`
+(`npm run make-house -w @nox/game-car-demo`). See its README.
+
 ## Next
 
 Follow the roadmap in `README.md`: finish `editor-kit/` (viewport, gizmo, undo/redo shared by the editors),
-the runtime `character` / `npc` components (reading animation sets, attachments and keyframes), then the building editor (framework assets,
-physics and the runtime `Vehicle` component are done; the scene editor previews vehicle models).
+the runtime `character` / `npc` components (reading animation sets, attachments and keyframes)
+(framework assets, physics, the runtime `Vehicle` and `Building` components are done; the scene
+editor previews vehicles and buildings).

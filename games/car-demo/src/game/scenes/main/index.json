@@ -1,7 +1,7 @@
 {
   "background": "#87ceeb",
   "camera": { "position": [0, 5, 10], "lookAt": [0, 0, 0], "fov": 60 },
-  "folders": ["Environment", "Gameplay", "Props"],
+  "folders": ["Environment", "Gameplay", "Props", "Buildings"],
   "objects": [
     { "type": "sun", "name": "Sun", "folder": "Environment", "position": [10, 20, 10] },
     {
@@ -62,7 +62,9 @@
       "folder": "Props",
       "position": [-5, 0.5, -12],
       "rotation": [0, 30, 0],
-      "components": [{ "type": "rigid-body" }]
+      "components": [
+        { "type": "rigid-body" }
+      ]
     },
     {
       "type": "crate",
@@ -74,6 +76,19 @@
         {
           "type": "rigid-body",
           "properties": { "size": [2, 2, 2] }
+        }
+      ]
+    },
+    {
+      "type": "house",
+      "name": "House",
+      "folder": "Buildings",
+      "position": [-18, 0, -14],
+      "rotation": [0, 25, 0],
+      "components": [
+        {
+          "type": "building",
+          "properties": { "file": "demo-house" }
         }
       ]
     }

@@ -27,10 +27,7 @@ configurable components, so nothing generated has to be edited by hand.
 | Scene editor | [`scene-editor/`](scene-editor/README.md) | ✅ working | `scenes/<name>/index.json` | `Game` (loads scenes) |
 | Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (attachments and keyframes included) | `*.character.json` | `character` / `npc` components (planned) |
 | Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `Vehicle` component (framework) |
-| Building editor | `building-editor/` | 📐 designed | `*.building.json` | `building` object (planned) |
-
-"Designed" means the file format already exists in `@nox/formats` (with tests and a JSON Schema)
-and the editor is specified below.
+| Building editor | [`building-editor/`](building-editor/README.md) | ✅ working (interiors, furniture, PBR materials) | `*.building.json`, `*.furniture.json` | `Building` component (framework) |
 
 ## Architecture
 
@@ -109,20 +106,21 @@ Format: `vehicle` in `@nox/formats` (`*.vehicle.json`).
 - Door entry: where the character stands when the enter animation starts, and which way it faces.
 - 4 wheels for now; trucks with more axles will come as format version 2.
 
-## Building editor (designed)
+## Building editor (working)
 
-Format: `building` in `@nox/formats` (`*.building.json`).
+Formats: `building` (`*.building.json`) and `furniture` (`*.furniture.json`) in `@nox/formats`.
+Build-mode style editing of houses and buildings, with or without an interior:
 
-- **Floor plan** view with grid snapping: click to draw walls; thickness and height; multiple
-  floors.
-- **Openings**: drag doors, windows and plain openings along a wall; pick door/window models;
-  set sill height; mark doors as openable.
-- **Materials**: a material library (color, color map, normal map, roughness map, AO map,
-  roughness, metalness, texture repeat per meter); assign per wall face (inside / outside), floor
-  and ceiling.
-- **Roof**: flat, gable or hip, pitch and overhang.
-- **3D preview** with a walk-through camera.
-- At runtime a `building` object builds the geometry from the file (no modeling tool needed).
+- Levels; walls drawn corner by corner or as rooms (closed walls become rooms by themselves);
+  doors, windows and openings dragged along walls; stairs (holes in the floor above); flat,
+  gable, hip and shed roofs.
+- Paint wall faces, floors, ceilings and roofs with PBR materials (color, normal, roughness,
+  metalness, ORM, AO, bump, emissive maps, repeat in meters), imported as texture sets.
+- Furniture catalog of imported models (category, placement on floor / wall / surface /
+  ceiling, collision, lamps with lights), placed with a ghost preview and tints.
+- Cutaway / walls down / top views, levels, time of day, walk-through, undo/redo.
+- At runtime the framework's `Building` component builds the same geometry (shared `BuildingKit`)
+  with colliders and doors that open. Details in [`building-editor/README.md`](building-editor/README.md).
 
 ## More ideas
 
@@ -143,4 +141,4 @@ Format: `building` in `@nox/formats` (`*.building.json`).
    keyboard, gamepad and touch through `game.controls`). Still missing: test drive in the editor,
    undo/redo, and at runtime seats / doors / enter-exit, engine sound, deformation.
 4. ✅ Character editor (T-pose model, animation slots, weapon animation sets, attachments, timeline with keyframes for items, bones and the model, movement, camera, NPC). Still missing: test mode, undo/redo, the runtime `character` / `npc` components (they should use `resolveAnimation`, `sampleKeyframes` and `attachmentVisible` from `@nox/formats`, like the editor), routes in the scene editor.
-5. Building editor and the `building` object.
+5. ✅ Building editor and the runtime `Building` component. Still missing: wall decorations (paintings, curtains), terrain-following foundations, doors opened by a character.

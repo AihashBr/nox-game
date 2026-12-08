@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Bathtub",
+  "model": "bathtub.glb",
+  "category": "bathroom",
+  "placement": "floor",
+  "footprint": [1.6, 0.75],
+  "height": 0.8,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Built-in bathtub."
+}

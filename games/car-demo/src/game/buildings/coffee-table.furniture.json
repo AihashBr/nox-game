@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Coffee table",
+  "model": "coffee-table.glb",
+  "category": "surfaces",
+  "placement": "floor",
+  "footprint": [1.1, 0.6],
+  "height": 0.43,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Low oak table."
+}

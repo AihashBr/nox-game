@@ -34,6 +34,18 @@ const PATHS = {
   seat: 'M7 4v9h10M7 13v7M17 13v7M10 13V8',
   point: 'M12 8a4 4 0 100 8 4 4 0 000-8',
   animation: 'M4 6h16v12H4zM9 9l6 3-6 3z',
+  wall: 'M3 6h18v12H3zM3 10h18M3 14h18M9 6v4M15 6v4M6 10v4M12 10v4M18 10v4M9 14v4M15 14v4',
+  room: 'M4 4h16v16H4zM4 12h7v8M14 4v5',
+  window: 'M5 4h14v16H5zM12 4v16M5 12h14',
+  paint: 'M4 4h12v5H4zM16 6h3v6h-8v3M10 15h2v6h-2z',
+  sofa: 'M4 11V8a2 2 0 012-2h12a2 2 0 012 2v3M3 11h4v4h10v-4h4v6H3zM5 17v2M19 17v2',
+  stairs: 'M3 20h5v-4h4v-4h4V8h5V4',
+  roof: 'M2 12l10-8 10 8M5 10v10h14V10',
+  erase: 'M8 20h12M5 15l9-9 5 5-8 8H8z',
+  sun: 'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+  walk: 'M13 4a2 2 0 100 4 2 2 0 000-4M9 21l2-6 2 2v4M7 12l3-3 4 1 2 3M11 15l-1-5',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01',
 } as const;
 
 export type IconName = keyof typeof PATHS;

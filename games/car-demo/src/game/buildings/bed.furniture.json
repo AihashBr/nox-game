@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Double bed",
+  "model": "bed.glb",
+  "category": "beds",
+  "placement": "floor",
+  "footprint": [1.6, 2.1],
+  "height": 0.9,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Double bed with a quilt and two pillows."
+}

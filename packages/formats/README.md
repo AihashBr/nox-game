@@ -8,7 +8,8 @@ runtime, the editors, the CLI and the MCP server.
 | `scene` | `src/game/scenes/<name>/index.json` | scene editor, AI, by hand |
 | `character` | `*.character.json` | character editor |
 | `vehicle` | `*.vehicle.json` | vehicle editor |
-| `building` | `*.building.json` | building editor |
+| `building` | `*.building.json` | building editor (levels, walls, openings, rooms, stairs, roofs, PBR materials, placed furniture) |
+| `furniture` | `*.furniture.json` | building editor (one catalog item: model, category, placement, size, collision, light) |
 | `route` | `*.route.json` | scene editor (NPC paths) |
 
 Each definition gives:

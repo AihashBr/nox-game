@@ -23,7 +23,7 @@ export function hubEntries(editorPath: string): HubEntry[] {
     { name: 'Scene editor', icon: ICONS.scene, description: 'Place objects and components, organize them in folders, save scenes.', path: `${editorPath}/scene` },
     { name: 'Character editor', icon: ICONS.person, description: 'T-pose model, animation slots, movement, camera, player and NPC settings.', path: `${editorPath}/character` },
     { name: 'Vehicle editor', icon: ICONS.car, description: 'Wheels, suspension, parts, doors, seats, entry animation, deformation and sound.', path: `${editorPath}/vehicle` },
-    { name: 'Building editor', icon: ICONS.building, description: 'Walls, doors, windows, textures and normal maps.' },
+    { name: 'Building editor', icon: ICONS.building, description: 'Houses and buildings: walls, rooms, doors, windows, PBR materials, furniture, stairs and roofs.', path: `${editorPath}/building` },
     { name: 'World editor', icon: ICONS.world, description: 'Terrain and the layout of the whole world.' },
   ];
 }

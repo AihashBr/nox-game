@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Stove",
+  "model": "stove.glb",
+  "category": "kitchen",
+  "placement": "floor",
+  "footprint": [0.6, 0.63],
+  "height": 0.93,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Cooker with four burners and an oven."
+}

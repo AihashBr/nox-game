@@ -4,8 +4,8 @@ An open-source repository of browser games, together with the tools to make them
 
 - **Nox framework** — a small TypeScript framework for 3D games on top of three.js. Objects,
   Unity-like components and JSON scenes; your code runs in `start`, `update`, `end`.
-- **Engine** — visual tools. The **scene editor** works today; character, vehicle and building
-  editors are designed.
+- **Engine** — visual tools. Scene, character, vehicle and building editors, served by each
+  game's dev server.
 - **AI tools** — an MCP server so AI assistants can create and change games safely, leaving
   the hands-on work (placing, aligning, tuning) to the editors.
 - **Games** — each in its own folder, starting with a car demo.
@@ -37,6 +37,7 @@ engine/
   scene-editor/  the scene editor (Vite plugin: /editor lists the editors, /editor/scene)
   vehicle-editor/ the vehicle editor (/editor/vehicle)
   character-editor/ the character editor (/editor/character)
+  building-editor/ the building editor (/editor/building): houses, interiors, furniture
   editor-kit/    code shared by the editors
   README.md      design of every tool and the roadmap
 templates/game/  starting point for new games

@@ -9,7 +9,9 @@ export interface AssetEditorOptions {
   /** Vite plugin name, e.g. `nox-vehicle-editor`. */
   pluginName: string;
   /** The `@nox/formats` format of the files this editor saves. */
-  format: Extract<FormatName, 'vehicle' | 'character'>;
+  format: AssetFormat;
+  /** More file formats kept in the same folder, each with its own JSON API at `/__nox/<api>`. */
+  extraFormats?: readonly { format: AssetFormat; api: string }[];
   /** Folder in `src/game/` holding the files and their assets, e.g. `vehicles`. */
   folder: string;
   /** Page of the editor under the editors path, e.g. `vehicle` → `/editor/vehicle`. */
@@ -21,6 +23,8 @@ export interface AssetEditorOptions {
   /** URL path of the editors page. Default: `/editor`. */
   editorPath?: string;
 }
+
+type AssetFormat = Extract<FormatName, 'vehicle' | 'character' | 'building' | 'furniture'>;
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -41,7 +45,7 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
   const pagePath = `${options.editorPath ?? '/editor'}/${options.page}`;
   const api = `/__nox/${folder}`;
   const filesApi = `/__nox/${format}-files`;
-  const suffix = `.${format}.json`;
+  const extraApis = (options.extraFormats ?? []).map((item) => ({ format: item.format, api: `/__nox/${item.api}` }));
   let directory = '';
 
   const html = `<!doctype html>
@@ -64,6 +68,13 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
       return;
     }
 
+    const extra = extraApis.find((item) => url.pathname === item.api || url.pathname.startsWith(`${item.api}/`));
+    await handleJson(request, response, url, extra ?? { format, api });
+  }
+
+  async function handleJson(request: IncomingMessage, response: ServerResponse, url: URL, target: { format: AssetFormat; api: string }): Promise<void> {
+    const { format, api } = target;
+    const suffix = `.${format}.json`;
     const name = decodeURIComponent(url.pathname.slice(api.length + 1));
     if (request.method === 'GET' && name === '') {
       const entries = await readdir(directory).catch(() => [] as string[]);
@@ -125,7 +136,8 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const url = new URL(request.url ?? '/', 'http://localhost');
-        if (url.pathname.startsWith(api) || url.pathname.startsWith(filesApi)) {
+        const ours = [api, filesApi, ...extraApis.map((item) => item.api)].some((prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`));
+        if (ours) {
           handleApi(request, response).catch((error: unknown) => {
             sendJson(response, 500, { error: error instanceof Error ? error.message : String(error) });
           });

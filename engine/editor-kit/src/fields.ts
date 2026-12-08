@@ -73,6 +73,34 @@ export class Fields {
     return h('label', { class: 'row' }, input, h('span', { text: label }));
   }
 
+  /** A color picker (hex `#rrggbb`). */
+  color(label: string, get: () => string, set: (value: string) => void): HTMLElement {
+    const input = h('input', { attrs: { type: 'color' } });
+    const sync = (): void => {
+      input.value = expandColor(get());
+    };
+    input.addEventListener('input', () => this.host.commit(() => set(input.value)));
+    this.syncs.push(sync);
+    sync();
+    return this.label(label, input);
+  }
+
+  /** Two numbers side by side (e.g. a texture repeat). */
+  vec2(label: string, get: () => [number, number], set: (value: [number, number]) => void, step = 0.1): HTMLElement {
+    const inputs = [0, 1].map(() => h('input', { attrs: { type: 'number', step: String(step) } }));
+    const sync = (): void => inputs.forEach((input, index) => (input.value = String(round(get()[index] ?? 0))));
+    for (const input of inputs) {
+      input.addEventListener('input', () => {
+        const [x, y] = inputs.map((item) => item.valueAsNumber);
+        if (x === undefined || y === undefined || !Number.isFinite(x) || !Number.isFinite(y)) return;
+        this.host.commit(() => set([x, y]));
+      });
+    }
+    this.syncs.push(sync);
+    sync();
+    return this.label(label, h('div', { class: 'vec3' }, ...inputs));
+  }
+
   /** A drop-down. `options` are the allowed values. */
   select(label: string, options: readonly string[], get: () => string, set: (value: string) => void, key = ''): HTMLElement {
     const input = h('select', { attrs: { name: key } }, ...options.map((option) => h('option', { text: option, attrs: { value: option } })));
@@ -144,4 +172,10 @@ export class Fields {
       h('div', { class: 'file' }, input, h('button', { text: 'Import…', title: 'Copy a file from your computer into the folder', on: { click: () => picker.click() } }), picker),
     );
   }
+}
+
+/** `#abc` → `#aabbcc` (the color input needs six digits). */
+function expandColor(value: string): string {
+  if (/^#[0-9a-fA-F]{3}$/.test(value)) return `#${[...value.slice(1)].map((digit) => digit + digit).join('')}`.toLowerCase();
+  return /^#[0-9a-fA-F]{6}$/.test(value) ? value.toLowerCase() : '#ffffff';
 }

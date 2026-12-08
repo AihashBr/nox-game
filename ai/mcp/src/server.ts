@@ -167,7 +167,7 @@ server.registerTool(
   {
     description:
       'JSON Schema of a file format: scene, character (*.character.json), vehicle (*.vehicle.json), ' +
-      'building (*.building.json) or route (*.route.json).',
+      'building (*.building.json), furniture (*.furniture.json) or route (*.route.json).',
     inputSchema: { format: z.enum(formatNames) },
     annotations: { readOnlyHint: true },
   },
@@ -178,7 +178,7 @@ server.registerTool(
   'validate_asset',
   {
     description:
-      'Validates an asset file (scene index.json, *.character.json, *.vehicle.json, *.building.json, *.route.json) ' +
+      'Validates an asset file (scene index.json, *.character.json, *.vehicle.json, *.building.json, *.furniture.json, *.route.json) ' +
       'and returns its problems, or the file with defaults filled in when valid.',
     inputSchema: { path: z.string().describe('Path relative to the repository root') },
     annotations: { readOnlyHint: true },

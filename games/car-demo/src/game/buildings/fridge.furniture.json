@@ -1,0 +1,15 @@
+{
+  "format": "nox.furniture",
+  "version": 1,
+  "name": "Fridge",
+  "model": "fridge.glb",
+  "category": "kitchen",
+  "placement": "floor",
+  "footprint": [0.7, 0.72],
+  "height": 1.85,
+  "modelOffset": [0, 0, 0],
+  "modelRotation": [0, 0, 0],
+  "scale": 1,
+  "collision": true,
+  "description": "Tall fridge-freezer."
+}
