@@ -34,6 +34,8 @@ export class Viewport {
   readonly element: HTMLDivElement;
   /** Called when a model finished loading (or failed), with the mesh names found in it. */
   onModel: (meshNames: string[], loaded: boolean) => void = () => undefined;
+  /** Called when the transform tool or snapping changes (keys or buttons), to update the buttons. */
+  onToolsChange: () => void = () => undefined;
 
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(55, 1, 0.1, 500);
@@ -59,7 +61,7 @@ export class Viewport {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.element.append(this.renderer.domElement);
 
-    this.scene.background = new Color(0x1b1d22);
+    this.scene.background = new Color(0x262626);
     this.scene.add(new HemisphereLight(0xffffff, 0x444444, 1.2), this.modelRoot, this.partRoot, this.overlay, this.proxy);
     const sun = new DirectionalLight(0xffffff, 1.5);
     sun.position.set(5, 10, 6);
@@ -252,19 +254,57 @@ export class Viewport {
     this.applySnap();
   }
 
+  get mode(): 'translate' | 'rotate' | 'scale' {
+    return this.gizmo.mode;
+  }
+
+  get snapped(): boolean {
+    return this.snapping;
+  }
+
+  /** Back to the starting view. */
+  resetCamera(): void {
+    this.camera.position.set(4.5, 3, 6);
+    this.orbit.target.set(0, 0.6, 0);
+  }
+
+  /** Looks at the selected point. */
+  focusSelection(): void {
+    const handle = this.store.selection === null ? undefined : this.store.handle(this.store.selection);
+    if (handle === undefined) return;
+    const target = new Vector3().fromArray(handle.get());
+    const offset = this.camera.position.clone().sub(this.orbit.target);
+    this.orbit.target.copy(target);
+    this.camera.position.copy(target).add(offset.setLength(Math.min(offset.length(), 4)));
+  }
+
+  /** Whether a tool applies to the selection (only some points can rotate or scale). */
+  canUseMode(mode: 'translate' | 'rotate' | 'scale'): boolean {
+    const handle = this.store.selection === null ? undefined : this.store.handle(this.store.selection);
+    return mode === 'translate' || (handle !== undefined && this.canUse(handle, mode));
+  }
+
+  toggleSnapping(): void {
+    this.snapping = !this.snapping;
+    this.applySnap();
+    this.onToolsChange();
+  }
+
   private canUse(handle: Handle, mode: 'translate' | 'rotate' | 'scale'): boolean {
     if (mode === 'rotate') return handle.yaw !== undefined || handle.rotation !== undefined;
     if (mode === 'scale') return handle.scale !== undefined;
     return true;
   }
 
-  private setMode(mode: 'translate' | 'rotate' | 'scale'): void {
+  setMode(mode: 'translate' | 'rotate' | 'scale'): void {
+    if (!this.canUseMode(mode)) return;
     const handle = this.store.selection === null ? undefined : this.store.handle(this.store.selection);
     const yawOnly = mode === 'rotate' && handle?.rotation === undefined;
     this.gizmo.setMode(mode);
     this.gizmo.showX = !yawOnly;
     this.gizmo.showZ = !yawOnly;
     this.gizmo.showY = true;
+    this.onToolsChange();
   }
 
   private applySnap(): void {
@@ -293,14 +333,13 @@ export class Viewport {
 
   private onKey(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
-    const handle = this.store.selection === null ? undefined : this.store.handle(this.store.selection);
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'KeyW') this.setMode('translate');
-    else if (event.code === 'KeyE' && handle !== undefined && this.canUse(handle, 'rotate')) this.setMode('rotate');
-    else if (event.code === 'KeyR' && handle !== undefined && this.canUse(handle, 'scale')) this.setMode('scale');
-    else if (event.code === 'KeyG') {
-      this.snapping = !this.snapping;
-      this.applySnap();
-    } else if (event.code === 'Escape') this.store.select(null);
+    else if (event.code === 'KeyE') this.setMode('rotate');
+    else if (event.code === 'KeyR') this.setMode('scale');
+    else if (event.code === 'KeyG') this.toggleSnapping();
+    else if (event.code === 'KeyF') this.focusSelection();
+    else if (event.code === 'Escape') this.store.select(null);
   }
 
   private onPointerUp(event: PointerEvent): void {

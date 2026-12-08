@@ -40,7 +40,9 @@ and the editor is specified below.
   through a plugin of that server (the browser itself cannot write to disk). Nothing to install
   besides the project. Each tool folder keeps its source and a `README.md`.
 - **Shared editor kit** (`editor-kit/`, started: DOM helpers, form fields, dialogs, the asset editor
-  plugin): viewport, orbit camera, gizmo and undo/redo still to move into it.
+  plugin, and the workbench look shared by every editor — menu bar, toolbar, docked panels with
+  tabs, resizable splits, floating view tools, status bar, icons, inspired by desktop game engine
+  editors): viewport, orbit camera, gizmo and undo/redo still to move into it.
 
 ## Scene editor
 

@@ -7,6 +7,11 @@ game's dev server like the other editors: `npm run dev`, then open `/editor/char
 Characters live in `src/game/characters/<name>.character.json`. The T-pose model and the animation
 files live in the same folder, and **Import…** buttons copy files there from your computer.
 
+Same workbench layout as the other editors: the view with floating tools (camera, stop the
+animation preview, move / rotate / scale, snapping), the **Outliner** (the model — select it to
+place it with the gizmo —, the collision capsule and every animation slot; click a filled slot to
+preview it) and the **Details** panel with the sections below.
+
 ## What you can edit
 
 | Section | What |

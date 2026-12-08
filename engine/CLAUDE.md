@@ -24,6 +24,11 @@ as web tools (a desktop app was considered and dropped). The owner explicitly al
 - The scene editor shows folders only (no hierarchy): objects build their internal hierarchy
   in `render()`.
 - Routes are world positions, so they are edited in the scene editor, not the character editor.
+- Every editor uses the same look and layout, inspired by Unreal Engine 5's editor (owner's
+  request; own icons and branding): menu bar, toolbar with a green Play, 3D view with floating
+  tools, Outliner and Details docked on the right (Content Browser under the view in the scene
+  editor), status bar. Build it from `editor-kit`'s workbench (`menuBar`, `toolbar`, `dockPanel`,
+  `split`, `viewportBar`, `statusBar`, `icon`) and `base.css`; do not give an editor its own theme.
 
 ## Scene editor (`scene-editor/`, working)
 

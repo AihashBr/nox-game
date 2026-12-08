@@ -121,7 +121,23 @@ export class Viewport {
 
   /** Point on the ground (y = 0) at the center of the view, where new objects are placed. */
   groundPointAtCenter(): Vec3 {
-    this.raycaster.setFromCamera(new Vector2(0, 0), this.camera);
+    return this.groundPoint(new Vector2(0, 0));
+  }
+
+  /** Point on the ground (y = 0) under a screen position, e.g. where an object type is dropped. */
+  groundPointAt(clientX: number, clientY: number): Vec3 {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return this.groundPoint(
+      new Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1),
+    );
+  }
+
+  get snapped(): boolean {
+    return this.snapping;
+  }
+
+  private groundPoint(screen: Vector2): Vec3 {
+    this.raycaster.setFromCamera(screen, this.camera);
     const point = new Vector3();
     const hit = this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), point);
     if (hit === null) point.copy(this.orbit.target);

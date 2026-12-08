@@ -33,9 +33,13 @@ The trunk is not supported yet.
 
 ## 3D view
 
-Orbit with the mouse. Click a point (or press its ◎ button in the panel) to select it. `W` moves,
-`E` rotates (the entry ghost or the model), `R` scales the model, `G` toggles snapping, `Esc` deselects. `Ctrl+S` saves. The panel lists
-any problem that would stop the file from saving.
+Same workbench layout as the scene editor: the view with floating tools (camera, focus, move /
+rotate / scale, snapping), the **Outliner** listing every point that can be placed (model, center
+of mass, wheels, seats, exits, hinges, entry animations) and the **Details** panel with the settings.
+Orbit with the mouse. Click a point in the view or in the Outliner (or press its ◎ button in Details)
+to select it. `W` moves, `E` rotates (the entry ghost or the model), `R` scales the model, `G`
+toggles snapping, `F` focuses the selection, `Esc` deselects. `Ctrl+S` saves; **Play** saves and
+opens the game. Details lists any problem that would stop the file from saving.
 
 ## Not done yet
 

@@ -1,6 +1,8 @@
 import type { PropertyValue, SceneObject, Vec3 } from '@nox/formats';
 import type { Registry } from '@nox/framework';
+import { dockPanel, icon, type IconName } from '@nox/editor-kit';
 import { h } from './dom';
+import { objectIcon } from './explorer';
 import type { EditorStore } from './store';
 import type { Viewport } from './viewport';
 
@@ -10,10 +12,12 @@ function expandHex(color: string): string {
   return color.length === 4 ? `#${[...color.slice(1)].map((c) => c + c).join('')}` : color;
 }
 
-/** Right panel: edits the selected object, or the scene settings when nothing is selected. */
+/** The Details panel: edits the selected object, or the scene settings when nothing is selected. */
 export class Inspector {
   readonly element: HTMLElement;
   private readonly body: HTMLDivElement;
+  /** Titles of the categories the person folded; they stay folded across selections. */
+  private readonly folded = new Set<string>();
   private transformInputs: { position: HTMLInputElement[]; rotation: HTMLInputElement[]; scale: HTMLInputElement[] } | null = null;
 
   constructor(
@@ -21,8 +25,8 @@ export class Inspector {
     private readonly registry: Registry,
     private readonly viewport: Viewport,
   ) {
-    this.body = h('div', { class: 'inspector-body' });
-    this.element = h('aside', { class: 'panel inspector' }, this.body);
+    this.body = h('div', { class: 'inspector-body details-body' });
+    this.element = dockPanel({ title: 'Details', icon: 'component', class: 'inspector', body: this.body });
     store.subscribe((change) => {
       if (change.kind === 'transform') this.refreshTransform();
       else if (change.kind !== 'status') this.render();
@@ -41,7 +45,7 @@ export class Inspector {
   private sceneSettings(): HTMLElement[] {
     const { scene } = this.store;
     return [
-      h('header', { class: 'panel-header' }, h('span', { text: `Scene: ${this.store.sceneName}` })),
+      this.header('scene', this.store.sceneName, 'Scene settings'),
       this.section(
         'Settings',
         this.field('background', this.colorInput(scene.background, (value) =>
@@ -65,7 +69,7 @@ export class Inspector {
           },
         }),
       ),
-      h('p', { class: 'hint', text: 'Select an object in the view or in the Scene panel to edit it.' }),
+      h('p', { class: 'hint', text: 'Select an object in the view or in the Outliner to edit it.' }),
     ];
   }
 
@@ -101,12 +105,7 @@ export class Inspector {
     this.transformInputs = transform;
 
     const sections: HTMLElement[] = [
-      h(
-        'header',
-        { class: 'panel-header' },
-        h('span', { text: object.name ?? object.type }),
-        h('span', { class: 'type', text: object.type }),
-      ),
+      this.header(objectIcon(object), object.name ?? object.type, object.type),
       this.section(
         'Object',
         this.field('name', this.textInput(object.name ?? object.type, (value) =>
@@ -343,8 +342,27 @@ export class Inspector {
     return h('label', { class: 'field' }, h('span', { class: 'field-label', text: label }), input, extra);
   }
 
+  /** The top of the panel: icon, name and kind of what is being edited. */
+  private header(iconName: IconName, name: string, kind: string): HTMLElement {
+    return h(
+      'header',
+      { class: 'details-header' },
+      h('span', { class: 'details-icon' }, icon(iconName, 18)),
+      h('span', { class: 'details-name', text: name }),
+      h('span', { class: 'type', text: kind }),
+    );
+  }
+
+  /** A category with a bar that folds it. */
   private section(title: string, ...children: HTMLElement[]): HTMLElement {
-    return h('section', { class: 'section' }, h('h3', { text: title }), ...children);
+    const bar = h('h3', { text: title, title: 'Click to fold or unfold' });
+    const section = h('section', { class: `section${this.folded.has(title) ? ' collapsed' : ''}` }, bar, ...children);
+    bar.addEventListener('click', () => {
+      if (this.folded.has(title)) this.folded.delete(title);
+      else this.folded.add(title);
+      section.classList.toggle('collapsed', this.folded.has(title));
+    });
+    return section;
   }
 
   private safe<T>(get: () => T): T | null {

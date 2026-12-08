@@ -1,10 +1,27 @@
 import '@nox/editor-kit/base.css';
 import './character.css';
 import type { Character } from '@nox/formats';
-import { ask, h, request, uploadFile } from '@nox/editor-kit';
+import {
+  ask,
+  dockPanel,
+  h,
+  icon,
+  menuBar,
+  pill,
+  request,
+  setActive,
+  split,
+  statusBar,
+  toolbar,
+  toolButton,
+  toolGroup,
+  uploadFile,
+  viewportBar,
+} from '@nox/editor-kit';
+import { CharacterOutliner } from './outliner';
 import { Panel } from './panel';
 import { CharacterStore, newCharacter } from './store';
-import { Viewport } from './viewport';
+import { Viewport, type Mode } from './viewport';
 
 const API = '/__nox/characters';
 const FILES_API = '/__nox/character-files';
@@ -22,11 +39,8 @@ async function main(): Promise<void> {
   const first = new URLSearchParams(location.search).get('character') ?? names[0];
   const store = first === undefined ? new CharacterStore('my-character', newCharacter('my-character')) : new CharacterStore(first, await fetchCharacter(first));
 
-  const status = h('span', { class: 'status' });
-  const say = (text: string, bad = false): void => {
-    status.textContent = text;
-    status.className = bad ? 'status bad' : 'status';
-  };
+  const status = statusBar();
+  const say = (text: string, bad = false): void => status.say(text, bad);
 
   const viewport = new Viewport(store);
   const upload = async (file: File): Promise<string | null> => {
@@ -38,8 +52,10 @@ async function main(): Promise<void> {
   viewport.onModel = (loaded) => panel.setModelLoaded(loaded);
   void listFiles().then((files) => panel.setFiles(files));
 
+  let characterNames: readonly string[] = names;
   const picker = h('select', { title: 'Open a character' });
   const fillPicker = (list: readonly string[]): void => {
+    characterNames = list;
     const all = list.includes(store.fileName) ? list : [store.fileName, ...list];
     picker.replaceChildren(...all.map((name) => h('option', { text: name, attrs: { value: name } })));
     picker.value = store.fileName;
@@ -48,16 +64,21 @@ async function main(): Promise<void> {
 
   const confirmDiscard = async (): Promise<boolean> => !store.dirty || (await ask('Discard unsaved changes?', false)) !== null;
 
-  picker.addEventListener('change', () => {
-    const name = picker.value;
-    void (async () => {
-      if (!(await confirmDiscard())) {
-        picker.value = store.fileName;
-        return;
-      }
-      fetchCharacter(name).then((character) => store.load(name, character), (error: unknown) => say(String(error), true));
-    })();
-  });
+  const open = async (name: string): Promise<void> => {
+    if (!(await confirmDiscard())) {
+      picker.value = store.fileName;
+      return;
+    }
+    try {
+      store.load(name, await fetchCharacter(name));
+      picker.value = name;
+      history.replaceState(null, '', `?character=${encodeURIComponent(name)}`);
+      say(`Opened "${name}".`);
+    } catch (error) {
+      say(String(error), true);
+    }
+  };
+  picker.addEventListener('change', () => void open(picker.value));
 
   const save = async (): Promise<void> => {
     if (store.issues().length > 0) {
@@ -92,9 +113,104 @@ async function main(): Promise<void> {
     say(`New character "${name}": not saved yet.`);
   };
 
-  store.subscribe(() => {
-    document.title = `${store.dirty ? '• ' : ''}Character editor`;
+  // --- Viewport tools ---------------------------------------------------------
+
+  const modeButtons = new Map<Mode, HTMLButtonElement>();
+  const modeButton = (mode: Mode, iconName: 'move' | 'rotate' | 'scale', title: string): HTMLButtonElement => {
+    const button = toolButton({ icon: iconName, title, onClick: () => viewport.setMode(mode) });
+    modeButtons.set(mode, button);
+    return button;
+  };
+  const snapButton = toolButton({ icon: 'grid', label: '0.05', title: 'Snap: 0.05 m, 5° (G)', onClick: () => viewport.toggleSnapping() });
+  const refreshTools = (): void => {
+    setActive(modeButtons.values(), modeButtons.get(viewport.mode) ?? null);
+    snapButton.classList.toggle('active', viewport.snapped);
+  };
+  viewport.onToolsChange = refreshTools;
+  viewport.element.append(
+    viewportBar(
+      [
+        pill({ icon: 'camera', label: 'Perspective', title: 'Back to the starting view', onClick: () => viewport.resetCamera() }),
+        pill({ icon: 'animation', label: 'Stop', title: 'Stop the animation preview (back to the T-pose)', onClick: () => viewport.stopAnimation() }),
+      ],
+      [
+        toolGroup(modeButton('translate', 'move', 'Move the model (W)'), modeButton('rotate', 'rotate', 'Rotate the model (E)'), modeButton('scale', 'scale', 'Scale the model (R)')),
+        toolGroup(snapButton),
+      ],
+    ),
+    h('div', { class: 'viewport-keys', text: 'Drag: orbit · Right drag: pan · W E R: tools · G: snap · Esc: deselect the model' }),
+  );
+
+  // --- Menus, toolbar, panels ---------------------------------------------------
+
+  const menus = menuBar({
+    icon: 'person',
+    app: 'Character Editor',
+    menus: [
+      {
+        label: 'File',
+        items: () => [
+          { label: 'New Character…', action: () => void create() },
+          { label: 'Save Character', shortcut: 'Ctrl+S', action: () => void save() },
+          null,
+          ...characterNames.map((name) => ({ label: `Open “${name}”`, action: () => void open(name), disabled: () => name === store.fileName })),
+          null,
+          { label: 'All Editors', action: () => location.assign('/editor') },
+        ],
+      },
+      {
+        label: 'Edit',
+        items: () => [
+          { label: store.modelSelected ? 'Deselect Model' : 'Select Model', shortcut: store.modelSelected ? 'Esc' : '', action: () => store.selectModel(!store.modelSelected) },
+        ],
+      },
+      {
+        label: 'View',
+        items: () => [
+          { label: 'Starting View', action: () => viewport.resetCamera() },
+          { label: 'Stop Animation Preview', action: () => viewport.stopAnimation() },
+          null,
+          { label: `${viewport.snapped ? 'Disable' : 'Enable'} Snapping`, shortcut: 'G', action: () => viewport.toggleSnapping() },
+        ],
+      },
+      {
+        label: 'Tools',
+        items: [
+          { label: 'Move', shortcut: 'W', action: () => viewport.setMode('translate') },
+          { label: 'Rotate', shortcut: 'E', action: () => viewport.setMode('rotate') },
+          { label: 'Scale', shortcut: 'R', action: () => viewport.setMode('scale') },
+        ],
+      },
+      {
+        label: 'Help',
+        items: [
+          { label: 'All Editors', action: () => location.assign('/editor') },
+          { label: 'Scene Editor', action: () => location.assign('/editor/scene') },
+        ],
+      },
+    ],
   });
+
+  const top = toolbar(
+    toolButton({ icon: 'save', title: 'Save (Ctrl+S)', onClick: () => void save() }),
+    toolButton({ icon: 'plus', label: 'New Character', title: 'Create a character file', onClick: () => void create() }),
+    h('label', { class: 'toolbar-field', title: 'Open a character' }, icon('person', 14), picker),
+  );
+
+  const outliner = new CharacterOutliner(store, viewport, say);
+  const details = dockPanel({ title: 'Details', icon: 'component', class: 'details', body: panel.element });
+  const side = split({ direction: 'column', first: outliner.element, second: details, fixed: 'first', size: 230, min: 100, id: 'character-outliner' });
+  const workspace = split({ direction: 'row', first: viewport.element, second: side.element, fixed: 'second', size: 380, min: 260, id: 'character-side' });
+
+  const refresh = (): void => {
+    menus.setDocument(store.fileName, store.dirty);
+    document.title = `${store.dirty ? '• ' : ''}Character editor`;
+    const issues = store.issues().length;
+    status.setInfo(`${store.character.role === 'npc' ? 'NPC' : 'Player'} · ${issues === 0 ? 'Valid' : `${issues} problem${issues === 1 ? '' : 's'}`} · ${
+      store.dirty ? 'Unsaved changes' : 'Saved'}`);
+    refreshTools();
+  };
+  store.subscribe(refresh);
   window.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.code === 'KeyS') {
       event.preventDefault();
@@ -105,20 +221,8 @@ async function main(): Promise<void> {
     if (store.dirty) event.preventDefault();
   });
 
-  root.replaceChildren(
-    h(
-      'header',
-      { class: 'topbar' },
-      h('a', { class: 'back', text: '← Editors', attrs: { href: '/editor' } }),
-      h('strong', { text: 'Character editor' }),
-      picker,
-      h('button', { text: 'New character', on: { click: () => void create() } }),
-      h('button', { class: 'primary', text: 'Save (Ctrl+S)', on: { click: () => void save() } }),
-      status,
-      h('span', { class: 'keys', text: 'W move · E rotate · R scale · G snap · Esc deselect' }),
-    ),
-    h('main', { class: 'main' }, panel.element, viewport.element),
-  );
+  root.replaceChildren(menus.element, top, h('main', { class: 'workspace' }, workspace.element), status.element);
+  refresh();
 }
 
 main().catch((error: unknown) => {

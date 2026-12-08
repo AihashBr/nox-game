@@ -27,13 +27,15 @@ import type { CharacterStore } from './store';
 
 export const FILES_URL = '/src/game/characters/';
 
-type Mode = 'translate' | 'rotate' | 'scale';
+export type Mode = 'translate' | 'rotate' | 'scale';
 
 /** The 3D view: the T-pose model, the collision capsule, a gizmo for the model and animation preview. */
 export class Viewport {
   readonly element: HTMLDivElement;
   /** Called when the model finished loading (or failed). */
   onModel: (loaded: boolean) => void = () => undefined;
+  /** Called when the transform tool or snapping changes (keys or buttons), to update the buttons. */
+  onToolsChange: () => void = () => undefined;
 
   private readonly scene = new Scene();
   private readonly camera = new PerspectiveCamera(50, 1, 0.05, 200);
@@ -59,7 +61,7 @@ export class Viewport {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.element.append(this.renderer.domElement);
 
-    this.scene.background = new Color(0x1b1d22);
+    this.scene.background = new Color(0x262626);
     const sun = new DirectionalLight(0xffffff, 1.5);
     sun.position.set(3, 8, 5);
     this.scene.add(new HemisphereLight(0xffffff, 0x444444, 1.2), sun, new GridHelper(10, 20, 0x555555, 0x333333), this.modelRoot, this.capsule, this.proxy);
@@ -209,8 +211,29 @@ export class Viewport {
     this.gizmo.setScaleSnap(this.snapping ? 0.05 : null);
   }
 
-  private setMode(mode: Mode): void {
+  setMode(mode: Mode): void {
     this.gizmo.setMode(mode);
+    this.onToolsChange();
+  }
+
+  get mode(): Mode {
+    return this.gizmo.mode;
+  }
+
+  get snapped(): boolean {
+    return this.snapping;
+  }
+
+  toggleSnapping(): void {
+    this.snapping = !this.snapping;
+    this.syncGizmo();
+    this.onToolsChange();
+  }
+
+  /** Back to the starting view. */
+  resetCamera(): void {
+    this.camera.position.set(2.5, 1.8, 3.5);
+    this.orbit.target.set(0, 0.9, 0);
   }
 
   private onGizmoMoved(): void {
@@ -230,12 +253,11 @@ export class Viewport {
 
   private onKey(event: KeyboardEvent): void {
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === 'KeyW') this.setMode('translate');
     else if (event.code === 'KeyE') this.setMode('rotate');
     else if (event.code === 'KeyR') this.setMode('scale');
-    else if (event.code === 'KeyG') {
-      this.snapping = !this.snapping;
-      this.syncGizmo();
-    } else if (event.code === 'Escape') this.store.selectModel(false);
+    else if (event.code === 'KeyG') this.toggleSnapping();
+    else if (event.code === 'Escape') this.store.selectModel(false);
   }
 }
