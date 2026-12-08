@@ -23,5 +23,6 @@ try {
   throw error;
 }
 
-// Reload when the scene editor saves a scene (dev only).
+// Reload when an editor saves a scene, vehicle, building, world… (dev only).
 import.meta.hot?.on('nox:scene-saved', () => location.reload());
+import.meta.hot?.on('nox:asset-saved', () => location.reload());

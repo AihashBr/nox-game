@@ -1,4 +1,5 @@
 export { h, round, type ElementProps } from './dom';
+export { isDirectXNormal, mapSlotOf, textureSetId, type MapSlot } from './textures';
 export { ask, request, uploadFile } from './dialog';
 export { Fields, type FieldHost } from './fields';
 export { icon, type IconName } from './icons';

@@ -34,11 +34,15 @@ export { Game, type ComponentSpec, type GameOptions, type SpawnOptions } from '.
 export { GameObject, type GameObjectClass } from './game-object';
 export { GAMEPAD_BUTTONS, GAMEPAD_INPUTS, type GamepadInput } from './gamepad';
 export { Input } from './input';
+export { Landscape, Sky } from './landscape';
+export { loadLandscape, type LandscapeModel } from './landscape-model';
 export { Physics, PHYSICS_STEP, type BodyType } from './physics';
 export type { Lifecycle } from './lifecycle';
 export { ObjectUI, type ObjectUIClass, type UIAnchor } from './object-ui';
 export type { Properties, PropertyValue, Vector3Tuple } from './properties';
 export { RigidBody } from './rigid-body';
+export { formatHour, SkySystem, sunDirection, type SkyData } from './sky';
+export { Heightfield } from './terrain';
 export {
   Registry,
   type BuildingFile,
@@ -47,6 +51,7 @@ export {
   type GameModules,
   type ObjectType,
   type VehicleFile,
+  type WorldFile,
 } from './registry';
 export {
   TouchControls,

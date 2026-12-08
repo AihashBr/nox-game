@@ -237,6 +237,42 @@ describe('furniture format', () => {
   });
 });
 
+describe('world format', () => {
+  it('fills in the terrain, sky and time defaults', () => {
+    const result = parseFormat('world', { format: 'nox.world', version: 1, name: 'Island' });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value.terrain.resolution).toBe(257);
+    expect(result.value.terrain.layers).toEqual([]);
+    expect(result.value.clouds.coverage).toBe(0.45);
+    expect(result.value.time.fixed).toBe(false);
+    expect(result.value.water.enabled).toBe(false);
+  });
+
+  it('checks resolutions, layer references and the scatter file', () => {
+    const result = parseFormat('world', {
+      format: 'nox.world',
+      version: 1,
+      name: 'Island',
+      terrain: { resolution: 300, layers: [{ id: 'grass', name: 'Grass' }, { id: 'grass', name: 'Grass 2' }] },
+      foliage: [{ id: 'tuft', name: 'Tuft', model: 'tuft.glb', count: 3, layers: ['sand'] }],
+    });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.issues.map((issue) => issue.path)).toEqual(expect.arrayContaining(['terrain.resolution']));
+    const valid = parseFormat('world', {
+      format: 'nox.world',
+      version: 1,
+      name: 'Island',
+      terrain: { layers: [{ id: 'grass', name: 'Grass' }, { id: 'grass', name: 'Grass 2' }] },
+      foliage: [{ id: 'tuft', name: 'Tuft', model: 'tuft.glb', count: 3, layers: ['sand'] }],
+    });
+    expect(valid.ok).toBe(false);
+    if (valid.ok) return;
+    expect(valid.issues.map((issue) => issue.path)).toEqual(['terrain.layers[1].id', 'foliage[0].layers[0]', 'scatter']);
+  });
+});
+
 describe('JSON schemas', () => {
   it.each(Object.keys(formats) as FormatName[])('schemas/%s.schema.json is up to date', (name) => {
     const file = new URL(`../schemas/${name}.schema.json`, import.meta.url);

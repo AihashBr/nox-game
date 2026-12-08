@@ -16,9 +16,9 @@ Portuguese; answer in their language, but write English into the repository.)
 
 ```
 packages/framework/   @nox/framework — TypeScript runtime on three.js (see its CLAUDE.md)
-packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, furniture, route
+packages/formats/     @nox/formats — zod file formats: scene, character, vehicle, building, furniture, world, route
 packages/cli/         @nox/cli — `npm run nox -- …`: create/describe/check games (used by the MCP server)
-engine/               visual tools; scene-editor/, vehicle-editor/, character-editor/ and building-editor/ work (see engine/CLAUDE.md)
+engine/               visual tools; scene-editor/, vehicle-editor/, character-editor/, building-editor/ and world-editor/ work (see engine/CLAUDE.md)
 templates/game/       template copied by `nox new game`
 games/<name>/         one game per folder (games/car-demo is the example)
 ai/mcp/               MCP server "nox" (registered in .mcp.json) + GUIDE.md for AI assistants
@@ -28,7 +28,7 @@ hub/                  (planned) website listing all games
 ```
 @nox/formats ──► @nox/framework ──► games/*  ──listed in──► hub (planned)
       │                 │
-      ├──► engine/scene-editor, engine/vehicle-editor, engine/character-editor, engine/building-editor (Vite plugins in each game)
+      ├──► engine/scene-editor, vehicle-editor, character-editor, building-editor, world-editor (Vite plugins in each game)
       └──► @nox/cli ──► ai/mcp
 ```
 

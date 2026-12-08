@@ -1,4 +1,5 @@
 import {
+  ACESFilmicToneMapping,
   Color,
   GridHelper,
   HemisphereLight,
@@ -6,7 +7,9 @@ import {
   Object3D,
   PerspectiveCamera,
   Plane,
+  NoToneMapping,
   Raycaster,
+  Timer,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -14,7 +17,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import type { SceneObject, Vec3 } from '@nox/formats';
-import { Assets, Building, BuildingKit, Vehicle, type GameObject, type Registry } from '@nox/framework';
+import { Assets, Building, BuildingKit, Landscape, loadLandscape, Sky, SkySystem, Vehicle, type GameObject, type LandscapeModel, type Registry } from '@nox/framework';
 import { World, loadVehicleModel } from '@nox/framework/internal';
 import { round } from './dom';
 import type { EditorStore } from './store';
@@ -26,7 +29,7 @@ const SNAP = { translate: 0.25, rotate: MathUtils.degToRad(15), scale: 0.1 } as 
 /** The 3D view: renders the real game objects, picks them and moves them with a gizmo. */
 export class Viewport {
   readonly element: HTMLDivElement;
-  readonly camera = new PerspectiveCamera(60, 1, 0.1, 2000);
+  readonly camera = new PerspectiveCamera(60, 1, 0.1, 5000);
 
   private readonly renderer = new WebGLRenderer({ antialias: true });
   private readonly world: World;
@@ -72,8 +75,11 @@ export class Viewport {
     this.renderer.domElement.addEventListener('pointerup', (event) => this.onPointerUp(event));
 
     new ResizeObserver(() => this.resize()).observe(this.element);
-    this.renderer.setAnimationLoop(() => {
+    this.renderer.setAnimationLoop((time) => {
+      this.timer.update(time);
+      const dt = Math.min(this.timer.getDelta(), 0.1);
       this.orbit.update();
+      this.updatePreviews(dt);
       this.renderer.render(this.world.scene, this.camera);
     });
 
@@ -186,6 +192,8 @@ export class Viewport {
       this.instances.set(object, instance);
       this.previewVehicle(instance);
       this.previewBuilding(instance);
+      this.previewLandscape(instance);
+      this.previewSky(instance);
       return null;
     } catch (error: unknown) {
       return error instanceof Error ? error.message : String(error);
@@ -225,6 +233,88 @@ export class Viewport {
   }
 
   private buildingKit: BuildingKit | null = null;
+
+  /** Terrains and skies shown for `landscape` and `sky` components, updated every frame. */
+  private readonly previews: { instance: GameObject; update(dt: number): void; dispose(): void }[] = [];
+  private readonly timer = new Timer();
+  private skyHorizon: Color | null = null;
+
+  private updatePreviews(dt: number): void {
+    for (let index = this.previews.length - 1; index >= 0; index--) {
+      const preview = this.previews[index];
+      if (preview === undefined) continue;
+      if (preview.instance.isDestroyed) {
+        preview.dispose();
+        this.previews.splice(index, 1);
+      } else {
+        preview.update(dt);
+      }
+    }
+  }
+
+  /** Components do not run in the editor: load the terrain of a `landscape` component anyway. */
+  private previewLandscape(instance: GameObject): void {
+    const landscape = instance.components.find((component): component is Landscape => component instanceof Landscape);
+    if (landscape === undefined || landscape.properties.file === '') return;
+    let file: ReturnType<Registry['world']>;
+    try {
+      file = this.registry.world(landscape.properties.file);
+    } catch (error: unknown) {
+      this.store.setStatus(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    this.assets.setFiles(this.registry.files);
+    let model: LandscapeModel | null = null;
+    let gone = false;
+    this.previews.push({
+      instance,
+      update: (dt) => model?.update(dt, this.camera, this.skyHorizon ?? undefined),
+      dispose: () => {
+        gone = true;
+        model?.root.removeFromParent();
+        model?.dispose();
+      },
+    });
+    loadLandscape(file.data, file.folder, this.assets, (message) => this.store.setStatus(message))
+      .then((loaded) => {
+        if (gone) {
+          loaded.dispose();
+          return;
+        }
+        model = loaded;
+        instance.node.add(loaded.root);
+      })
+      .catch((error: unknown) => this.store.setStatus(`World "${file.name}": ${error instanceof Error ? error.message : String(error)}`));
+  }
+
+  /** Components do not run in the editor: show the sky (and its sun) of a `sky` component anyway. */
+  private previewSky(instance: GameObject): void {
+    const sky = instance.components.find((component): component is Sky => component instanceof Sky);
+    if (sky === undefined || sky.properties.file === '') return;
+    let system: SkySystem;
+    try {
+      system = new SkySystem(this.registry.world(sky.properties.file).data, { lights: sky.properties.lights });
+    } catch (error: unknown) {
+      this.store.setStatus(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    system.fixed = true;
+    this.world.scene.add(system.root);
+    this.renderer.toneMapping = ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = system.exposure;
+    this.skyHorizon = system.horizon;
+    this.previews.push({
+      instance,
+      update: (dt) => system.update(dt, this.camera),
+      dispose: () => {
+        system.root.removeFromParent();
+        system.dispose();
+        if (this.skyHorizon === system.horizon) this.skyHorizon = null;
+        this.renderer.toneMapping = NoToneMapping;
+        this.renderer.toneMappingExposure = 1;
+      },
+    });
+  }
 
   private selectedNode(): Object3D | null {
     const { selected } = this.store;

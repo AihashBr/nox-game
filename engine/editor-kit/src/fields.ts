@@ -62,6 +62,30 @@ export class Fields {
     return this.label(label, input);
   }
 
+  /** A slider with the value next to it. */
+  slider(key: string, label: string, get: () => number, set: (value: number) => void, limits: { min: number; max: number; step?: number }): HTMLElement {
+    const step = limits.step ?? (limits.max - limits.min) / 100;
+    const range = h('input', { attrs: { type: 'range', name: key, min: String(limits.min), max: String(limits.max), step: String(step) } });
+    const input = h('input', { attrs: { type: 'number', step: String(step) } });
+    const sync = (): void => {
+      range.value = String(get());
+      input.value = String(round(get()));
+    };
+    range.addEventListener('input', () => {
+      input.value = String(round(range.valueAsNumber));
+      this.host.commit(() => set(range.valueAsNumber));
+    });
+    input.addEventListener('input', () => {
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value)) return;
+      range.value = String(value);
+      this.host.commit(() => set(value));
+    });
+    this.syncs.push(sync);
+    sync();
+    return this.label(label, h('div', { class: 'slider' }, range, input));
+  }
+
   check(label: string, get: () => boolean, set: (value: boolean) => void): HTMLElement {
     const input = h('input', { attrs: { type: 'checkbox' } });
     const sync = (): void => {

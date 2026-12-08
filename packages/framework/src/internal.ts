@@ -16,4 +16,23 @@ export {
   wallLength,
   wallRightNormal,
 } from './building-model';
-export { parseBuilding, parseFurniture } from './registry';
+export { parseBuilding, parseFurniture, parseWorld } from './registry';
+export { decodeScatter, encodeScatter, FoliageRenderer, SCATTER_STRIDE, windUniforms, type WindUniforms } from './foliage';
+export { cloudNoise } from './sky';
+export {
+  decodeHeights,
+  DEFAULT_SPLAT_RESOLUTION,
+  encodeHeights,
+  imagePixels,
+  loadImage,
+  loadLayerTextures,
+  loadSplatMaps,
+  SplatMaps,
+  terrainGeometry,
+  terrainMaterial,
+  updateTerrainGeometry,
+  type LayerTextures,
+  type TerrainMaterial,
+  type TerrainUniforms,
+} from './terrain';
+export { WaterSurface } from './water';

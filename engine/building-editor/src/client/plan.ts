@@ -1,4 +1,5 @@
 import type { FloorLevel, Material, Room, Wall } from '@nox/formats';
+import { isDirectXNormal, mapSlotOf, textureSetId } from '@nox/editor-kit';
 
 /** A point on the floor plan: `[x, z]` meters. */
 export type Point = [number, number];
@@ -338,26 +339,7 @@ export function newWallId(levels: readonly FloorLevel[], prefix = 'w'): string {
 
 // --- Texture sets ------------------------------------------------------------------------------------
 
-export type MapSlot = 'map' | 'normalMap' | 'roughnessMap' | 'metalnessMap' | 'aoMap' | 'ormMap' | 'bumpMap' | 'emissiveMap';
-
-/** Words in texture file names, as exported by common PBR tools and libraries. */
-const SLOT_WORDS: readonly [MapSlot, RegExp][] = [
-  ['ormMap', /(^|[^a-z])(orm|arm|occlusionroughnessmetal(lic|ness)?)([^a-z]|$)/],
-  ['normalMap', /(^|[^a-z])(normal|normals|nor|nrm|nml|norm|normalgl|normaldx|nor_gl|nor_dx)([^a-z]|$)/],
-  ['roughnessMap', /(^|[^a-z])(roughness|rough|rgh)([^a-z]|$)/],
-  ['metalnessMap', /(^|[^a-z])(metalness|metallic|metal|mtl)([^a-z]|$)/],
-  ['aoMap', /(^|[^a-z])(ao|ambientocclusion|ambient_occlusion|occlusion|occ)([^a-z]|$)/],
-  ['bumpMap', /(^|[^a-z])(height|disp|displacement|bump)([^a-z]|$)/],
-  ['emissiveMap', /(^|[^a-z])(emissive|emission|emit|glow)([^a-z]|$)/],
-  ['map', /(^|[^a-z])(basecolor|base_color|albedo|diffuse|diff|color|col)([^a-z]|$)/],
-];
-
-/** Which map a texture file is, from its name (`brick_normal_gl.png` → normalMap), or null. */
-export function mapSlotOf(fileName: string): MapSlot | null {
-  const name = fileName.toLowerCase().replace(/\.[a-z0-9]+$/, '');
-  for (const [slot, pattern] of SLOT_WORDS) if (pattern.test(name)) return slot;
-  return null;
-}
+export { mapSlotOf, type MapSlot } from '@nox/editor-kit';
 
 /**
  * A material from a set of texture files: each file goes to the map its name says; a file
@@ -379,7 +361,7 @@ export function materialFromTextures(files: readonly string[]): { material: Part
       continue;
     }
     material[slot] = file;
-    if (slot === 'normalMap' && /(^|[^a-z])dx([^a-z]|$)|directx/i.test(file.replace(/\.[a-z0-9]+$/i, ''))) material.normalScale = [1, -1];
+    if (slot === 'normalMap' && isDirectXNormal(file)) material.normalScale = [1, -1];
   }
   if (material.roughnessMap !== undefined || material.ormMap !== undefined) material.roughness = 1;
   if (material.metalnessMap !== undefined || material.ormMap !== undefined) material.metalness = 1;
@@ -390,12 +372,5 @@ export function materialFromTextures(files: readonly string[]): { material: Part
 
 /** A material id from file names: their common start, e.g. `oak-floor` from oak-floor_color.png… */
 export function materialIdFrom(files: readonly string[]): string {
-  const names = files.map((file) => file.toLowerCase().replace(/\.[a-z0-9]+$/, ''));
-  let prefix = names[0] ?? 'material';
-  for (const name of names) while (!name.startsWith(prefix)) prefix = prefix.slice(0, -1);
-  const id = prefix
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .replace(/-(\d+k|\d+x\d+)$/, '');
-  return id === '' ? 'material' : id;
+  return textureSetId(files);
 }

@@ -12,7 +12,9 @@ that in the editors; the AI writes code. The owner asked for: a scene editor, a 
 (animation slots, attachments with per-animation keyframes, animation tweaks, player/NPC settings,
 routes with stop points), a vehicle editor (4 wheels with suspension, enterable, doors, seats,
 enter/exit animations) and a building editor (walls, doors, windows, textures, normal maps; later
-also interiors like a life-sim build mode, importable furniture and PBR textures), as web tools (a desktop app was considered and dropped). The owner explicitly allowed going beyond.
+also interiors like a life-sim build mode, importable furniture and PBR textures) and a world
+editor (sculpt and paint terrain, a 3D model brush for the user's own grass and tree models,
+configurable volumetric clouds and atmosphere, day/night cycle or a fixed time), as web tools (a desktop app was considered and dropped). The owner explicitly allowed going beyond.
 
 ## Decisions
 
@@ -70,9 +72,29 @@ undo/redo (JSON snapshots). Geometry comes from the framework's `BuildingKit`, w
 Y up, +Z the right side. Demo: `games/car-demo/src/game/buildings/demo-house.*`
 (`npm run make-house -w @nox/game-car-demo`). See its README.
 
+## World editor (`world-editor/`, working)
+
+Same pattern (`assetEditorPlugin`): serves `/editor/world`, `/__nox/worlds` and `/__nox/world-files`,
+files in `src/game/worlds/`. Edits heights (`Heightfield`), splat maps (`SplatMaps`) and scatter
+lists in memory; saves `.r16`, splat PNGs (canvas) and `.scatter.bin` through the files API, then
+the JSON with paths, height range and counts. Brushes are pure functions in `brush.ts` (tested).
+Undo: JSON snapshots, plus the touched rectangle of heights / splat pixels per stroke, or the
+changed scatter lists. Terrain, foliage, water and sky come from the framework (`terrainMaterial`,
+`FoliageRenderer`, `WaterSurface`, `SkySystem`), as at runtime (`Landscape`, `Sky`). The scene
+editor previews both components. Demo: `games/car-demo/src/game/worlds/demo-world.*`
+(`npm run make-world -w @nox/game-car-demo`). See its README.
+
+## Saving without reloading
+
+`assetEditorPlugin` remembers the files an editor writes and skips Vite's reload for them
+(`hotUpdate`), sending `nox:asset-saved` instead; game pages listen to it and reload. The editor
+pages import the framework, whose registry globs `src/game/**`, so without this every save would
+reload the editor (and lose undo). Editors still keep the open file in the URL (`?world=`,
+`?building=`) in case a reload happens.
+
 ## Next
 
 Follow the roadmap in `README.md`: finish `editor-kit/` (viewport, gizmo, undo/redo shared by the editors),
 the runtime `character` / `npc` components (reading animation sets, attachments and keyframes)
-(framework assets, physics, the runtime `Vehicle` and `Building` components are done; the scene
-editor previews vehicles and buildings).
+(framework assets, physics, the runtime `Vehicle`, `Building`, `Landscape` and `Sky` components are
+done; the scene editor previews vehicles, buildings, terrains and skies).

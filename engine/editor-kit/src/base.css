@@ -197,6 +197,9 @@ label.row:hover { background: rgba(255, 255, 255, 0.02); }
 .vec3 .place { padding: 1px 6px; }
 .hint { color: var(--muted); font-size: 11px; margin: 4px 0; }
 .file { display: flex; gap: 3px; width: 58%; }
+.slider { display: flex; align-items: center; gap: 4px; width: 58%; }
+.slider input[type='range'] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.slider input[type='number'] { width: 58px; flex: none; }
 .file input[type='text'] { flex: 1; width: 0; }
 .buttons { display: flex; gap: 4px; }
 .status { color: var(--ok); }

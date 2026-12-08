@@ -5,7 +5,7 @@ import { join } from 'node:path';
 /** File names the editors accept: plain names, no folders. */
 export const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 /** Models, textures, animations and sounds. */
-export const ALLOWED_EXTENSIONS = /\.(glb|gltf|bin|fbx|png|jpg|jpeg|webp|wav|mp3|ogg)$/i;
+export const ALLOWED_EXTENSIONS = /\.(glb|gltf|bin|fbx|png|jpg|jpeg|webp|r16|wav|mp3|ogg)$/i;
 /** Largest file an editor imports, in bytes. */
 export const MAX_FILE_BYTES = 200 * 1024 * 1024;
 
@@ -33,12 +33,14 @@ async function readBytes(request: IncomingMessage): Promise<Buffer | null> {
  * - `GET  <api>` lists the files.
  * - `POST <api>/<name>` saves the request body as `<dir>/<name>`. An existing file is only
  *   replaced with `?overwrite=1`; otherwise the answer is 409 so the editor can ask first.
+ *   `onWrite` is told the path before the file is written.
  */
 export async function handleFiles(
   request: IncomingMessage,
   response: ServerResponse,
   api: string,
   directory: string,
+  onWrite: (file: string) => void = () => {},
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost');
 
@@ -51,7 +53,7 @@ export async function handleFiles(
   if (request.method === 'POST' && url.pathname.startsWith(`${api}/`)) {
     const name = decodeURIComponent(url.pathname.slice(api.length + 1));
     if (!FILE_NAME.test(name) || !ALLOWED_EXTENSIONS.test(name)) {
-      sendJson(response, 400, { error: `"${name}" is not an allowed file. Use a plain name ending in glb, gltf, bin, fbx, png, jpg, webp, wav, mp3 or ogg.` });
+      sendJson(response, 400, { error: `"${name}" is not an allowed file. Use a plain name ending in glb, gltf, bin, fbx, png, jpg, webp, r16, wav, mp3 or ogg.` });
       return;
     }
     const target = join(directory, name);
@@ -66,6 +68,7 @@ export async function handleFiles(
       return;
     }
     await mkdir(directory, { recursive: true });
+    onWrite(target);
     await writeFile(target, bytes);
     sendJson(response, 200, { saved: name });
     return;

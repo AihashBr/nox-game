@@ -31,6 +31,7 @@ export class Physics {
   private readonly tracked = new Set<Tracked>();
   private readonly stepListeners = new Set<(dt: number) => void>();
   private accumulator = 0;
+  private holds = 0;
 
   private constructor(gravity: Vector3Tuple) {
     this.world = new RAPIER.World({ x: gravity[0], y: gravity[1], z: gravity[2] });
@@ -69,8 +70,28 @@ export class Physics {
     return () => this.stepListeners.delete(listener);
   }
 
+  /**
+   * Pauses the simulation until the returned function is called, e.g. while the ground is still
+   * loading. Holds add up: it runs again when every hold is released.
+   */
+  hold(): () => void {
+    this.holds++;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.holds--;
+    };
+  }
+
+  /** True while something {@link hold}s the simulation. */
+  get held(): boolean {
+    return this.holds > 0;
+  }
+
   /** Advances the simulation by `dt` seconds of game time, in fixed steps. */
   step(dt: number): void {
+    if (this.holds > 0) return;
     this.accumulator = Math.min(this.accumulator + dt, PHYSICS_STEP * MAX_STEPS_PER_FRAME);
     if (this.accumulator < PHYSICS_STEP) return;
 

@@ -28,6 +28,7 @@ configurable components, so nothing generated has to be edited by hand.
 | Character editor | [`character-editor/`](character-editor/README.md) | ✅ working (attachments and keyframes included) | `*.character.json` | `character` / `npc` components (planned) |
 | Vehicle editor | [`vehicle-editor/`](vehicle-editor/README.md) | ✅ working | `*.vehicle.json` | `Vehicle` component (framework) |
 | Building editor | [`building-editor/`](building-editor/README.md) | ✅ working (interiors, furniture, PBR materials) | `*.building.json`, `*.furniture.json` | `Building` component (framework) |
+| World editor | [`world-editor/`](world-editor/README.md) | ✅ working (sculpt, paint, model brush, water, sky, clouds, day/night) | `*.world.json` + `.r16`, splat PNGs, `.scatter.bin` | `Landscape` and `Sky` components (framework) |
 
 ## Architecture
 
@@ -122,6 +123,26 @@ Build-mode style editing of houses and buildings, with or without an interior:
 - At runtime the framework's `Building` component builds the same geometry (shared `BuildingKit`)
   with colliders and doors that open. Details in [`building-editor/README.md`](building-editor/README.md).
 
+## World editor (working)
+
+Format: `world` (`*.world.json`) in `@nox/formats`, with a 16-bit heightmap (`.r16`), splat map
+PNGs (weights of up to 9 texture layers) and a scatter file (the placed models), all written by the
+editor.
+
+- Sculpt brushes: raise / lower, smooth, flatten, noise, erode; size, strength and falloff.
+- Texture layers imported as PBR texture sets (color, normal, roughness, AO / ORM), painted with a
+  brush or by slope and height rules (auto paint).
+- Model brush for the user's own models (grass, flowers, trees, rocks): density, spacing, slope
+  and layer rules, random scale and rotation, slope alignment, wind sway, culling, trunk colliders;
+  fill the whole terrain or paint, erase, place one.
+- Water level; physically based atmosphere (haze, scattering, sun, moon, stars, fog); ray-marched
+  volumetric clouds (coverage, density, height, wind, quality); day/night cycle with its length,
+  or a fixed time; latitude, month and north set the sun path.
+- Heightmap import / export, resolution change, generated hills, undo/redo of every stroke.
+- At runtime the framework's `Landscape` component draws the same terrain, foliage and water with a
+  heightfield collider and trunk colliders, and `Sky` runs the sky, lights and time. The scene
+  editor previews both. Details in [`world-editor/README.md`](world-editor/README.md).
+
 ## More ideas
 
 - **Prefabs**: save a configured object (type, properties, components) as `*.prefab.json` and
@@ -130,7 +151,8 @@ Build-mode style editing of houses and buildings, with or without an interior:
 - **Shared material library** used by every tool.
 - **AI panel** in the editors: chat with an assistant that already knows the open game and the
   selection, through the MCP server.
-- **Terrain editor**: sculpt and paint terrain (later).
+- **World editor extras**: roads and rivers along splines, terrain holes (caves, tunnels),
+  streaming of very large worlds in tiles, foliage LODs and impostors, weather (rain, snow).
 
 ## Roadmap
 
@@ -142,3 +164,4 @@ Build-mode style editing of houses and buildings, with or without an interior:
    undo/redo, and at runtime seats / doors / enter-exit, engine sound, deformation.
 4. ✅ Character editor (T-pose model, animation slots, weapon animation sets, attachments, timeline with keyframes for items, bones and the model, movement, camera, NPC). Still missing: test mode, undo/redo, the runtime `character` / `npc` components (they should use `resolveAnimation`, `sampleKeyframes` and `attachmentVisible` from `@nox/formats`, like the editor), routes in the scene editor.
 5. ✅ Building editor and the runtime `Building` component. Still missing: wall decorations (paintings, curtains), terrain-following foundations, doors opened by a character.
+6. ✅ World editor and the runtime `Landscape` and `Sky` components. Still missing: splines (roads, rivers), terrain holes, tiled streaming, foliage LODs, weather.

@@ -11,7 +11,6 @@
  * Run from the repository root: `npm run make-house -w @nox/game-car-demo`.
  */
 import { writeFile } from 'node:fs/promises';
-import { deflateSync } from 'node:zlib';
 import { parseFormat, stringifyJson, type Furniture } from '@nox/formats';
 import {
   Box3,
@@ -25,173 +24,13 @@ import {
   type BufferGeometry,
   type Object3D,
 } from 'three';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
-
-// GLTFExporter reads blobs with FileReader, which Node does not have.
-class NodeFileReader {
-  result: ArrayBuffer | string | null = null;
-  onloadend: (() => void) | null = null;
-  readAsArrayBuffer(blob: Blob): void {
-    void blob.arrayBuffer().then((buffer) => {
-      this.result = buffer;
-      this.onloadend?.();
-    });
-  }
-  readAsDataURL(blob: Blob): void {
-    void blob.arrayBuffer().then((buffer) => {
-      this.result = `data:${blob.type};base64,${Buffer.from(buffer).toString('base64')}`;
-      this.onloadend?.();
-    });
-  }
-}
-Object.assign(globalThis, { FileReader: NodeFileReader });
+import { hash, mix, noiseFor, shade, writeModel, writeSurface as writeSurfaceIn, type Surface } from './art';
 
 const folder = new URL('../src/game/buildings/', import.meta.url);
 const SIZE = 256;
+const { noise, fbm } = noiseFor(SIZE);
+const writeSurface = (name: string, surface: Surface, packed: boolean): Promise<string[]> => writeSurfaceIn(folder, SIZE, name, surface, packed);
 
-// --- PNG ------------------------------------------------------------------------------------------
-
-const CRC_TABLE = new Uint32Array(256).map((_value, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
-
-function crc32(bytes: Uint8Array): number {
-  let c = 0xffffffff;
-  for (const byte of bytes) c = (CRC_TABLE[(c ^ byte) & 0xff] ?? 0) ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
-
-function chunk(type: string, data: Uint8Array): Buffer {
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([length, body, crc]);
-}
-
-/** An RGB image as a PNG file. `pixel(x, y)` returns [r, g, b] in 0…1. */
-function png(pixel: (x: number, y: number) => [number, number, number]): Buffer {
-  const rows = Buffer.alloc(SIZE * (SIZE * 3 + 1));
-  for (let y = 0; y < SIZE; y++) {
-    const row = y * (SIZE * 3 + 1);
-    rows[row] = 0;
-    for (let x = 0; x < SIZE; x++) {
-      const [r, g, b] = pixel(x, y);
-      rows[row + 1 + x * 3] = byte(r);
-      rows[row + 2 + x * 3] = byte(g);
-      rows[row + 3 + x * 3] = byte(b);
-    }
-  }
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(SIZE, 0);
-  header.writeUInt32BE(SIZE, 4);
-  header[8] = 8;
-  header[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', new Uint8Array())]);
-}
-
-function byte(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value * 255)));
-}
-
-// --- Tileable noise --------------------------------------------------------------------------------
-
-function hash(x: number, y: number, seed: number): number {
-  let h = (x * 374761393 + y * 668265263 + seed * 1442695041) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
-
-/** Value noise that repeats every `period` cells across the image. */
-function noise(x: number, y: number, period: number, seed: number): number {
-  const fx = (x / SIZE) * period;
-  const fy = (y / SIZE) * period;
-  const x0 = Math.floor(fx);
-  const y0 = Math.floor(fy);
-  const tx = fx - x0;
-  const ty = fy - y0;
-  const sx = tx * tx * (3 - 2 * tx);
-  const sy = ty * ty * (3 - 2 * ty);
-  const at = (i: number, j: number): number => hash(((i % period) + period) % period, ((j % period) + period) % period, seed);
-  const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * sx;
-  const b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * sx;
-  return a + (b - a) * sy;
-}
-
-function fbm(x: number, y: number, period: number, seed: number, octaves = 4): number {
-  let total = 0;
-  let amplitude = 0.5;
-  let weight = 0;
-  for (let o = 0; o < octaves; o++) {
-    total += noise(x, y, period << o, seed + o) * amplitude;
-    weight += amplitude;
-    amplitude *= 0.5;
-  }
-  return total / weight;
-}
-
-/** A texture set drawn from a height function and a color function. */
-interface Surface {
-  height(x: number, y: number): number;
-  color(x: number, y: number, height: number): [number, number, number];
-  roughness(x: number, y: number, height: number): number;
-  /** Normal map strength. */
-  bump: number;
-}
-
-function heightField(surface: Surface): Float32Array {
-  const field = new Float32Array(SIZE * SIZE);
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) field[y * SIZE + x] = surface.height(x, y);
-  return field;
-}
-
-function sample(field: Float32Array, x: number, y: number): number {
-  return field[(((y % SIZE) + SIZE) % SIZE) * SIZE + (((x % SIZE) + SIZE) % SIZE)] ?? 0;
-}
-
-/** Writes `<name>.png`, `<name>-normal.png` and the roughness / AO (or packed ORM) maps. */
-async function writeSurface(name: string, surface: Surface, packed: boolean): Promise<string[]> {
-  const field = heightField(surface);
-  const files: [string, Buffer][] = [];
-  files.push([`${name}.png`, png((x, y) => surface.color(x, y, sample(field, x, y)))]);
-  files.push([
-    `${name}-normal.png`,
-    png((x, y) => {
-      const dx = (sample(field, x + 1, y) - sample(field, x - 1, y)) * surface.bump;
-      const dy = (sample(field, x, y + 1) - sample(field, x, y - 1)) * surface.bump;
-      const length = Math.hypot(dx, dy, 1);
-      // OpenGL style: green points up the image (texture V).
-      return [(-dx / length) * 0.5 + 0.5, (dy / length) * 0.5 + 0.5, (1 / length) * 0.5 + 0.5];
-    }),
-  ]);
-  /** Darker in creases: compare with the average height around. */
-  const occlusion = (x: number, y: number): number => {
-    const here = sample(field, x, y);
-    let around = 0;
-    for (const [ox, oy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, 2], [-2, 2], [2, -2]] as const) around += sample(field, x + ox, y + oy);
-    return Math.max(0.35, Math.min(1, 1 - (around / 8 - here) * 2.2));
-  };
-  if (packed) {
-    files.push([`${name}-orm.png`, png((x, y) => [occlusion(x, y), surface.roughness(x, y, sample(field, x, y)), 0])]);
-  } else {
-    files.push([`${name}-roughness.png`, png((x, y) => {
-      const r = surface.roughness(x, y, sample(field, x, y));
-      return [r, r, r];
-    })]);
-    files.push([`${name}-ao.png`, png((x, y) => {
-      const a = occlusion(x, y);
-      return [a, a, a];
-    })]);
-  }
-  for (const [file, data] of files) await writeFile(new URL(file, folder), data);
-  return files.map(([file]) => file);
-}
-
-const mix = (a: [number, number, number], b: [number, number, number], t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const shade = (c: [number, number, number], k: number): [number, number, number] => [c[0] * k, c[1] * k, c[2] * k];
 
 /** Running bond bricks: 16 rows of 4 bricks per meter (25 × 6.25 cm), 2 px mortar. */
 const brick: Surface = {
@@ -662,12 +501,6 @@ const ITEMS: readonly Item[] = [
   },
 ];
 
-async function writeModel(root: Object3D, file: string): Promise<void> {
-  const result = await new GLTFExporter().parseAsync(root, { binary: true });
-  if (!(result instanceof ArrayBuffer)) throw new Error('Expected a binary glTF.');
-  await writeFile(new URL(file, folder), Buffer.from(result));
-}
-
 async function writeFurniture(): Promise<void> {
   for (const item of ITEMS) {
     const root = new Group();
@@ -676,7 +509,7 @@ async function writeFurniture(): Promise<void> {
     root.updateMatrixWorld(true);
     const bounds = new Box3().setFromObject(root);
     const size = bounds.getSize(new Vector3());
-    await writeModel(root, `${item.name}.glb`);
+    await writeModel(root, new URL(`${item.name}.glb`, folder));
     const placement = item.placement ?? 'floor';
     const raw = {
       format: 'nox.furniture',

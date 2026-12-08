@@ -10,6 +10,7 @@ runtime, the editors, the CLI and the MCP server.
 | `vehicle` | `*.vehicle.json` | vehicle editor |
 | `building` | `*.building.json` | building editor (levels, walls, openings, rooms, stairs, roofs, PBR materials, placed furniture) |
 | `furniture` | `*.furniture.json` | building editor (one catalog item: model, category, placement, size, collision, light) |
+| `world` | `*.world.json` | world editor (terrain size, resolution, heightmap `.r16`, texture layers and splat maps, foliage types and the `.scatter.bin` of their instances, water, atmosphere, volumetric clouds, time of day) |
 | `route` | `*.route.json` | scene editor (NPC paths) |
 
 Each definition gives:

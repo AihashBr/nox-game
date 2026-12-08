@@ -5,6 +5,7 @@
     { "fileMatch": ["*.vehicle.json"], "url": "./packages/formats/schemas/vehicle.schema.json" },
     { "fileMatch": ["*.building.json"], "url": "./packages/formats/schemas/building.schema.json" },
     { "fileMatch": ["*.furniture.json"], "url": "./packages/formats/schemas/furniture.schema.json" },
+    { "fileMatch": ["*.world.json"], "url": "./packages/formats/schemas/world.schema.json" },
     { "fileMatch": ["*.route.json"], "url": "./packages/formats/schemas/route.schema.json" }
   ],
   "typescript.tsdk": "node_modules/typescript/lib",

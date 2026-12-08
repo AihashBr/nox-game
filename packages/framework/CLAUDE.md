@@ -35,6 +35,14 @@ src/
 ├── building.ts     Building component (reads *.building.json): model, colliders, doors
 ├── building-model.ts  BuildingKit: geometry, PBR materials, furniture and lights from a building
 │                   file (shared with the building and scene editors); plan helpers
+├── terrain.ts      Heightfield (heights grid, heightAt, slopes, Rapier layout), .r16 decoding,
+│                   terrain geometry, SplatMaps, layer texture arrays, the terrain material
+├── foliage.ts      scatter files, FoliageRenderer (instanced cells, culling, wind)
+├── sky.ts          SkySystem: Preetham-style sky, stars, moon, ray-marched clouds, sun/moon
+│                   light and fog color, sun path (sunDirection), cloud noise texture
+├── water.ts        WaterSurface (procedural ripples, fresnel to the sky color)
+├── landscape-model.ts  loadLandscape(): terrain + foliage + water from a world file
+├── landscape.ts    Landscape component (colliders, heightAt) and Sky component (time of day)
 ├── properties.ts   PropertyValue, applyProperties (name + type checked)
 ├── styles.ts       injects the UI layer CSS
 └── world.test.ts   Vitest tests (Registry, lifecycle order, properties, edit mode)
@@ -63,8 +71,13 @@ src/
 - **Vehicles**: forward is -Z (Rapier's controller is set to +Z, engine forces negated); steering
   angle positive = left; `brakeForce` and `acceleration` are treated as m/s².
 - `Registry.load()` also reads `vehicles/*.vehicle.json`, `buildings/*.building.json`,
-  `buildings/*.furniture.json` and the URLs of every asset file in
+  `buildings/*.furniture.json`, `worlds/*.world.json` and the URLs of every asset file in
   `src/game/` (`files`), so `game.assets` can load project paths in a build.
+- **Worlds**: heights are a grid with row 0 at -Z (`.r16`, 16-bit LE with `heightRange`); splat
+  PNGs have the top row at -Z; Rapier's heightfield wants the heights column-major (`toRapier()`).
+  The terrain shader is `MeshStandardMaterial` + `onBeforeCompile` (texture arrays, up to 9
+  layers). Fog color is the ACES-tonemapped horizon (three applies fog after tone mapping).
+  `game.physics.hold()` pauses the physics while the terrain loads.
 - Scenes are validated by `@nox/formats` (zod) when the registry loads them.
 - Objects are created only by the framework (scenes, `game.spawn()`), never with `new`.
 

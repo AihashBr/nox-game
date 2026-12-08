@@ -1,0 +1,585 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "format": {
+      "type": "string",
+      "const": "nox.world"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "terrain": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "size": {
+          "default": 256,
+          "description": "Width and depth of the square terrain, meters, centered on the object.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "resolution": {
+          "default": 257,
+          "description": "Height samples per side.",
+          "type": "number",
+          "enum": [
+            65,
+            129,
+            257,
+            513,
+            1025
+          ]
+        },
+        "heightmap": {
+          "description": "Heights: 16-bit little-endian unsigned grid (.r16), rows from -Z to +Z, resolution × resolution. Missing = flat.",
+          "type": "string",
+          "minLength": 1
+        },
+        "heightRange": {
+          "default": [
+            0,
+            0
+          ],
+          "description": "Heights of the values 0 and 65535 of the heightmap, meters.",
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "layers": {
+          "default": [],
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "color": {
+                "default": "#ffffff",
+                "description": "Tint; multiplies the color map (or is the color without one).",
+                "type": "string",
+                "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$"
+              },
+              "map": {
+                "description": "Color (albedo) texture.",
+                "type": "string",
+                "minLength": 1
+              },
+              "normalMap": {
+                "description": "Tangent-space normal map (OpenGL style; set normalScale to -1 for DirectX maps).",
+                "type": "string",
+                "minLength": 1
+              },
+              "normalScale": {
+                "default": 1,
+                "type": "number"
+              },
+              "roughnessMap": {
+                "description": "Roughness (grayscale or the green channel).",
+                "type": "string",
+                "minLength": 1
+              },
+              "aoMap": {
+                "description": "Ambient occlusion (grayscale or the red channel).",
+                "type": "string",
+                "minLength": 1
+              },
+              "ormMap": {
+                "description": "Packed map: AO in red, roughness in green (used when the maps above are not set).",
+                "type": "string",
+                "minLength": 1
+              },
+              "roughness": {
+                "default": 0.9,
+                "description": "Used without a roughness map; multiplies it otherwise.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "size": {
+                "default": 4,
+                "description": "The textures repeat every this many meters.",
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "auto": {
+                "description": "Rule for the editor's \"Auto paint\": this layer covers the terrain inside both ranges.",
+                "type": "object",
+                "properties": {
+                  "slope": {
+                    "default": [
+                      0,
+                      90
+                    ],
+                    "description": "Slope range in degrees.",
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "height": {
+                    "default": [
+                      -10000,
+                      10000
+                    ],
+                    "description": "Height range in meters.",
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "splatmaps": {
+          "default": [],
+          "description": "RGB PNG images with the weight of each layer: layers 1–3 in the first image, 4–6 in the second, 7–9 in the third. Missing = the first layer everywhere.",
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Path to a file, relative to the file that references it."
+          }
+        },
+        "textureSize": {
+          "default": 1024,
+          "description": "Layer textures are resized to this size (texture arrays).",
+          "type": "number",
+          "enum": [
+            256,
+            512,
+            1024,
+            2048
+          ]
+        },
+        "castShadows": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "foliage": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model": {
+            "type": "string",
+            "minLength": 1,
+            "description": "glTF/GLB model, relative to the world file."
+          },
+          "count": {
+            "default": 0,
+            "description": "Instances of this type in the scatter file (written by the editor).",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "scale": {
+            "default": [
+              0.8,
+              1.2
+            ],
+            "description": "Random scale range.",
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "randomRotation": {
+            "default": true,
+            "type": "boolean"
+          },
+          "alignToSlope": {
+            "default": 0,
+            "description": "0 = upright, 1 = follows the ground.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "sink": {
+            "default": 0,
+            "description": "Lowers each instance into the ground, meters (times its scale).",
+            "type": "number"
+          },
+          "density": {
+            "default": 0.2,
+            "description": "Brush: instances per square meter.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "spacing": {
+            "default": 1,
+            "description": "Brush: least distance between instances of this type, meters.",
+            "type": "number",
+            "minimum": 0
+          },
+          "maxSlope": {
+            "default": 35,
+            "description": "Brush: no instances on steeper ground, degrees.",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "layers": {
+            "default": [],
+            "description": "Brush: only where one of these layers is the strongest (empty = anywhere).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "castShadows": {
+            "default": true,
+            "type": "boolean"
+          },
+          "cullDistance": {
+            "default": 200,
+            "description": "Hidden beyond this distance from the camera, meters.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "wind": {
+            "default": 0,
+            "description": "How much it sways in the wind (grass ~0.6, trees ~0.15).",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "collision": {
+            "default": "none",
+            "description": "trunk: a cylinder collider (trees, posts, rocks).",
+            "type": "string",
+            "enum": [
+              "none",
+              "trunk"
+            ]
+          },
+          "trunkRadius": {
+            "default": 0.3,
+            "description": "Radius of the trunk collider at scale 1, meters.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "model"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "scatter": {
+      "description": "Instances of every foliage type (written by the editor): float32 little-endian x, z, rotation (radians), scale; `count` records per type in order.",
+      "type": "string",
+      "minLength": 1
+    },
+    "water": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "level": {
+          "default": 0,
+          "description": "Height of the water surface, meters.",
+          "type": "number"
+        },
+        "color": {
+          "default": "#2a6f86",
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+          "description": "Hex color, e.g. \"#ff8800\"."
+        },
+        "deepColor": {
+          "default": "#0d2f40",
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+          "description": "Hex color, e.g. \"#ff8800\"."
+        },
+        "opacity": {
+          "default": 0.82,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "waves": {
+          "default": 1,
+          "description": "Size of the ripples.",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "atmosphere": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "turbidity": {
+          "default": 3,
+          "description": "Haze: 2 = clear mountain air, 10 = hazy summer day.",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "rayleigh": {
+          "default": 1,
+          "description": "Blue sky scattering.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 4
+        },
+        "mie": {
+          "default": 1,
+          "description": "Glow around the sun.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "mieDirection": {
+          "default": 0.8,
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.999
+        },
+        "exposure": {
+          "default": 1,
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "sunSize": {
+          "default": 1,
+          "type": "number",
+          "minimum": 0
+        },
+        "sunIntensity": {
+          "default": 1,
+          "description": "Multiplies the sunlight.",
+          "type": "number",
+          "minimum": 0
+        },
+        "ambient": {
+          "default": 1,
+          "description": "Multiplies the light from the sky.",
+          "type": "number",
+          "minimum": 0
+        },
+        "fog": {
+          "default": 0.0012,
+          "description": "Fog density (exponential); the fog takes the color of the sky.",
+          "type": "number",
+          "minimum": 0
+        },
+        "stars": {
+          "default": 1,
+          "description": "Brightness of the stars at night.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2
+        },
+        "moon": {
+          "default": true,
+          "description": "Moonlight at night.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "clouds": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "coverage": {
+          "default": 0.45,
+          "description": "How much of the sky is cloudy.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "density": {
+          "default": 0.6,
+          "description": "How thick (opaque) the clouds are.",
+          "type": "number",
+          "minimum": 0
+        },
+        "base": {
+          "default": 1200,
+          "description": "Height of the bottom of the cloud layer, meters.",
+          "type": "number"
+        },
+        "thickness": {
+          "default": 1400,
+          "description": "Height of the cloud layer, meters.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "scale": {
+          "default": 1,
+          "description": "Size of the cloud shapes (2 = twice as big).",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "detail": {
+          "default": 0.35,
+          "description": "Erosion of the edges by small-scale noise.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "windSpeed": {
+          "default": 12,
+          "description": "Meters per second.",
+          "type": "number",
+          "minimum": 0
+        },
+        "windDirection": {
+          "default": 30,
+          "description": "Degrees, 0 = towards -Z.",
+          "type": "number"
+        },
+        "color": {
+          "default": "#ffffff",
+          "type": "string",
+          "pattern": "^#(?:[0-9a-fA-F]{3}){1,2}$",
+          "description": "Hex color, e.g. \"#ff8800\"."
+        },
+        "quality": {
+          "default": "medium",
+          "description": "Ray-marching steps (cost on the GPU).",
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "time": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "hour": {
+          "default": 15,
+          "description": "Time of day at the start, hours (13.5 = 1:30 pm).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "fixed": {
+          "default": false,
+          "description": "true: the time stays at `hour` (no day/night cycle).",
+          "type": "boolean"
+        },
+        "dayMinutes": {
+          "default": 24,
+          "description": "Real minutes for a whole day and night.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "latitude": {
+          "default": 35,
+          "description": "Degrees; sets how high the sun climbs.",
+          "type": "number",
+          "minimum": -80,
+          "maximum": 80
+        },
+        "month": {
+          "default": 6,
+          "description": "Sets the length of the day (season).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "north": {
+          "default": 0,
+          "description": "Direction of north, degrees from -Z (turns the sun path).",
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "name"
+  ],
+  "additionalProperties": false
+}

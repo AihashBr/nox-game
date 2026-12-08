@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describeIssues, parseFormat, stringifyJson, type FormatName } from '@nox/formats';
 import type { Plugin } from 'vite';
 import { handleFiles, sendJson } from './server';
@@ -24,7 +24,10 @@ export interface AssetEditorOptions {
   editorPath?: string;
 }
 
-type AssetFormat = Extract<FormatName, 'vehicle' | 'character' | 'building' | 'furniture'>;
+type AssetFormat = Extract<FormatName, 'vehicle' | 'character' | 'building' | 'furniture' | 'world'>;
+
+/** Sent to game pages when an editor saves a file (they reload; the editor itself does not). */
+export const ASSET_SAVED_EVENT = 'nox:asset-saved';
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -47,6 +50,11 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
   const filesApi = `/__nox/${format}-files`;
   const extraApis = (options.extraFormats ?? []).map((item) => ({ format: item.format, api: `/__nox/${item.api}` }));
   let directory = '';
+  /** Files this editor just wrote: their change must not reload the editor page. */
+  const savedByEditor = new Set<string>();
+  const remember = (file: string): void => {
+    savedByEditor.add(resolve(file));
+  };
 
   const html = `<!doctype html>
 <html lang="en">
@@ -64,7 +72,7 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
   async function handleApi(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (url.pathname === filesApi || url.pathname.startsWith(`${filesApi}/`)) {
-      await handleFiles(request, response, filesApi, directory);
+      await handleFiles(request, response, filesApi, directory, remember);
       return;
     }
 
@@ -117,6 +125,7 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
         return;
       }
       await mkdir(directory, { recursive: true });
+      remember(file);
       await writeFile(file, stringifyJson(result.value));
       sendJson(response, 200, { saved: shown });
       return;
@@ -155,6 +164,17 @@ export function assetEditorPlugin(options: AssetEditorOptions): Plugin {
         }
         next();
       });
+    },
+
+    hotUpdate({ file }) {
+      const path = resolve(file);
+      if (!savedByEditor.has(path)) return undefined;
+      // Saved by the editor, which already shows this state: skip the usual reload of the editor
+      // page and tell game pages instead. Forget the file a little later (one save can be seen
+      // as more than one change, e.g. create then update).
+      setTimeout(() => savedByEditor.delete(path), 2000);
+      this.environment.hot.send({ type: 'custom', event: ASSET_SAVED_EVENT, data: { file: path } });
+      return [];
     },
   };
 }

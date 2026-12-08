@@ -3,6 +3,7 @@ import {
   parseFormat,
   type Building as BuildingData,
   type Furniture as FurnitureData,
+  type World as WorldData,
   type Scene,
   type Vehicle as VehicleData,
 } from '@nox/formats';
@@ -42,6 +43,8 @@ export interface GameModules {
   buildings?: Readonly<Record<string, unknown>>;
   /** Raw JSON of each `buildings/<name>.furniture.json` (the building editor's catalog). */
   furniture?: Readonly<Record<string, unknown>>;
+  /** Raw JSON of each `worlds/<name>.world.json` (made with the world editor). */
+  worlds?: Readonly<Record<string, unknown>>;
   /**
    * URL of each asset file (models, textures, sounds) in `src/game/`, keyed by its project path
    * (`/src/game/vehicles/car.glb`). In a build the files get new names; this maps them.
@@ -62,6 +65,14 @@ export interface BuildingFile {
   readonly name: string;
   readonly data: BuildingData;
   /** Project path of the folder holding the file, e.g. `/src/game/buildings/`. */
+  readonly folder: string;
+}
+
+/** A world file (terrain, foliage, sky), validated, with the folder its paths are relative to. */
+export interface WorldFile {
+  readonly name: string;
+  readonly data: WorldData;
+  /** Project path of the folder holding the file, e.g. `/src/game/worlds/`. */
   readonly folder: string;
 }
 
@@ -136,6 +147,13 @@ export function parseFurniture(raw: unknown, name: string): FurnitureData {
   return result.value;
 }
 
+/** Parses a world file's JSON, throwing a readable error listing every problem. */
+export function parseWorld(raw: unknown, name: string): WorldData {
+  const result = parseFormat('world', raw);
+  if (!result.ok) throw new Error(`World "${name}" is invalid:\n${describeIssues(result.issues)}`);
+  return result.value;
+}
+
 /** Splits `/src/game/buildings/house.building.json` into the name and the folder. */
 function assetFiles<T>(modules: Readonly<Record<string, unknown>> | undefined, suffix: string, parse: (raw: unknown, name: string) => T): Map<string, { name: string; data: T; folder: string }> {
   const result = new Map<string, { name: string; data: T; folder: string }>();
@@ -163,6 +181,7 @@ export class Registry {
     private readonly vehicleFiles: ReadonlyMap<string, VehicleFile>,
     private readonly buildingFiles: ReadonlyMap<string, BuildingFile>,
     private readonly furnitureFiles: ReadonlyMap<string, FurnitureFile>,
+    private readonly worldFiles: ReadonlyMap<string, WorldFile>,
     /** URL of each asset file by project path; see {@link GameModules.files}. */
     readonly files: Readonly<Record<string, string>>,
   ) {}
@@ -174,7 +193,7 @@ export class Registry {
   static async load(options: { scenes?: boolean } = {}): Promise<Registry> {
     const loadScenes = options.scenes ?? true;
     // Paths are relative to the game's project root.
-    const [objects, behaviors, uis, components, allScenes, vehicles, buildings, furniture] = await Promise.all([
+    const [objects, behaviors, uis, components, allScenes, vehicles, buildings, furniture, worlds] = await Promise.all([
       loadAll(import.meta.glob('/src/game/objects/*/*.object.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.behavior.ts', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/objects/*/*.ui.ts', { import: 'default' })),
@@ -183,15 +202,16 @@ export class Registry {
       loadAll(import.meta.glob('/src/game/vehicles/*.vehicle.json', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/buildings/*.building.json', { import: 'default' })),
       loadAll(import.meta.glob('/src/game/buildings/*.furniture.json', { import: 'default' })),
+      loadAll(import.meta.glob('/src/game/worlds/*.world.json', { import: 'default' })),
     ]);
     // Only URLs (strings) are imported, so loading them eagerly is cheap.
     const files: Record<string, unknown> = import.meta.glob(
-      '/src/game/**/*.{glb,gltf,bin,png,jpg,jpeg,webp,ktx2,mp3,ogg,wav,m4a}',
+      '/src/game/**/*.{glb,gltf,bin,png,jpg,jpeg,webp,ktx2,r16,mp3,ogg,wav,m4a}',
       { query: '?url', import: 'default', eager: true },
     );
     if (!isStringRecord(files)) throw new Error('Asset files must import as URLs.');
     const scenes = loadScenes ? allScenes : {};
-    return Registry.fromModules({ objects, behaviors, uis, components, scenes, vehicles, buildings, furniture, files });
+    return Registry.fromModules({ objects, behaviors, uis, components, scenes, vehicles, buildings, furniture, worlds, files });
   }
 
   /** Builds a registry from already loaded modules (used by `load()`, tests and tools). */
@@ -236,8 +256,9 @@ export class Registry {
     const vehicles = assetFiles(modules.vehicles, '.vehicle.json', parseVehicle);
     const buildings = assetFiles(modules.buildings, '.building.json', parseBuilding);
     const furniture = assetFiles(modules.furniture, '.furniture.json', parseFurniture);
+    const worlds = assetFiles(modules.worlds, '.world.json', parseWorld);
 
-    return new Registry(objects, components, scenes, vehicles, buildings, furniture, { ...modules.files });
+    return new Registry(objects, components, scenes, vehicles, buildings, furniture, worlds, { ...modules.files });
   }
 
   /** All object types, sorted by name. */
@@ -307,6 +328,20 @@ export class Registry {
       );
     }
     return building;
+  }
+
+  /** All world names (`src/game/worlds/<name>.world.json`), sorted. */
+  get worldNames(): readonly string[] {
+    return [...this.worldFiles.keys()].sort();
+  }
+
+  /** A world made with the world editor. */
+  world(name: string): WorldFile {
+    const world = this.worldFiles.get(name);
+    if (world === undefined) {
+      throw new Error(`Unknown world "${name}" (src/game/worlds/${name}.world.json). Available: ${this.worldNames.join(', ') || '(none)'}.`);
+    }
+    return world;
   }
 
   /** All furniture names (`src/game/buildings/<name>.furniture.json`), sorted. */

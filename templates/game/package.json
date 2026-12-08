@@ -19,6 +19,7 @@
     "@nox/building-editor": "*",
     "@nox/character-editor": "*",
     "@nox/scene-editor": "*",
-    "@nox/vehicle-editor": "*"
+    "@nox/vehicle-editor": "*",
+    "@nox/world-editor": "*"
   }
 }

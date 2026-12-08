@@ -110,6 +110,18 @@ on an object that renders an empty Group: `{ "type": "building", "properties": {
 It adds the geometry and fixed colliders; doors: `building.nearestDoor(position)`,
 `building.toggleDoor(door)`. Leave drawing walls and placing furniture to the person.
 
+## Worlds (terrain, foliage, sky)
+
+Outdoor worlds come from the world editor (`src/game/worlds/<name>.world.json` plus its binary
+heightmap, splat maps and scatter file, which only the editor writes). Show one with the
+framework's `Landscape` and `Sky` components (`components/landscape/landscape.component.ts`:
+`export { Landscape as default } from '@nox/framework';`, same for `sky`) on one object that renders an
+empty Group: `{ "type": "landscape", "properties": { "file": "<name>" } }` and
+`{ "type": "sky", "properties": { "file": "<name>" } }`. `landscape.heightAt(x, z)` gives the ground
+height; `sky.hour`, `sky.fixed`, `sky.timeScale`, `sky.isNight` control the time of day. You may edit
+the JSON settings (water, atmosphere, clouds, time, foliage rules); leave sculpting, painting and
+placing models to the person.
+
 ## Scenes
 
 ```json
@@ -133,11 +145,13 @@ building hierarchies inside an object's `render()`.
 1. `describe_game` to see the types, components, properties and scenes.
 2. `create_object` / `create_component` to scaffold files, then edit them with your file tools.
 3. Change scenes with `write_scene` (validated against the code) or let the person use the
-   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle`, `/editor/character` and `/editor/building` for vehicles, characters and buildings).
+   scene editor (`npm run dev` in the game folder, then open `/editor/scene`; `/editor/vehicle`, `/editor/character`, `/editor/building` and `/editor/world` for vehicles, characters,
+   buildings and terrain).
 4. `check_game`, then `npm run check` at the repository root (types, lint, tests).
 
 ## What people do better in the editors
 
 Placing objects precisely, tuning values by eye, aligning items to hands in animations, setting
-up wheels, doors and seats, drawing walls. Prefer leaving those to the editors (scene, vehicle and
-character and building editors) and focus on code, structure and logic.
+up wheels, doors and seats, drawing walls, sculpting and painting terrain, placing grass and trees.
+Prefer leaving those to the editors (scene, vehicle, character, building and world editors) and
+focus on code, structure and logic.

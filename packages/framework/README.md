@@ -359,6 +359,44 @@ export { Building as default } from '@nox/framework';
 - `building.model` (`root`, `levels`, `lights`) and `building.data` (the file) for anything else.
   `BuildingKit` builds the same model outside a game (the building editor and scene editor use it).
 
+## Worlds: terrain, foliage, sky
+
+Outdoor worlds come from the world editor (`src/game/worlds/<name>.world.json`, with its heightmap,
+splat maps, scatter file, textures and models in the same folder). Put two components on one
+object that renders an empty `Group` and is a direct child of the scene:
+
+```ts
+// components/landscape/landscape.component.ts
+export { Landscape as default } from '@nox/framework';
+// components/sky/sky.component.ts
+export { Sky as default } from '@nox/framework';
+```
+
+```json
+{ "type": "world", "name": "World",
+  "components": [
+    { "type": "landscape", "properties": { "file": "demo-world" } },
+    { "type": "sky", "properties": { "file": "demo-world" } }
+  ] }
+```
+
+- `Landscape` draws the terrain (up to 9 PBR texture layers blended by the painted splat maps),
+  the foliage (instanced meshes in 32 m cells, culled by distance, swaying in the wind) and the
+  water.
+- `collisions: true` (default, needs `game.physics`) adds a heightfield collider and a cylinder per
+  instance of foliage types with `collision: "trunk"`. Physics waits while the terrain loads, so
+  nothing falls through it.
+- `landscape.heightAt(x, z)`: the ground height at a world position, to place things on it.
+- `Sky` draws a physically based sky (sun, moon, stars) and ray-marched volumetric clouds. It adds
+  the sun (or moon) light, with shadows that follow the camera, and a sky light. It also sets a fog
+  in the color of the sky and ACES tone mapping.
+- Sky properties: `lights`, `fog` and `shadowDistance`.
+- Time: `sky.hour` (0–24, read or set), `sky.fixed` (stop the day/night cycle) and `sky.timeScale`.
+  `sky.isNight` is true between dusk and dawn. The day lasts `time.dayMinutes` real minutes, unless
+  the file fixes the time.
+- `loadLandscape()` and `SkySystem` build the same things outside a game (the world and scene
+  editors use them).
+
 ## Frame order
 
 Every frame the framework:

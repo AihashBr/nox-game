@@ -24,7 +24,7 @@ export function hubEntries(editorPath: string): HubEntry[] {
     { name: 'Character editor', icon: ICONS.person, description: 'T-pose model, animation slots, movement, camera, player and NPC settings.', path: `${editorPath}/character` },
     { name: 'Vehicle editor', icon: ICONS.car, description: 'Wheels, suspension, parts, doors, seats, entry animation, deformation and sound.', path: `${editorPath}/vehicle` },
     { name: 'Building editor', icon: ICONS.building, description: 'Houses and buildings: walls, rooms, doors, windows, PBR materials, furniture, stairs and roofs.', path: `${editorPath}/building` },
-    { name: 'World editor', icon: ICONS.world, description: 'Terrain and the layout of the whole world.' },
+    { name: 'World editor', icon: ICONS.world, description: 'Terrain sculpting and texture painting, a model brush for grass and trees, water, volumetric clouds, atmosphere and the day/night cycle.', path: `${editorPath}/world` },
   ];
 }
 

@@ -1,0 +1,20 @@
+{
+  "name": "@nox/world-editor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "World editor for Nox games: sculpt and paint the terrain, brush models (grass, trees, rocks), water, sky, clouds and the time of day.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/plugin.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nox/editor-kit": "*",
+    "@nox/formats": "*",
+    "@nox/framework": "*",
+    "three": "^0.187.0"
+  }
+}

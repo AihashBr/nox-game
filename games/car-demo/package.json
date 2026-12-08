@@ -12,7 +12,8 @@
     "preview": "vite preview --configLoader runner",
     "make-car-model": "tsx scripts/make-demo-car.ts",
     "make-character-model": "tsx scripts/make-demo-character.ts",
-    "make-house": "tsx scripts/make-demo-house.ts"
+    "make-house": "tsx scripts/make-demo-house.ts",
+    "make-world": "tsx scripts/make-demo-world.ts"
   },
   "dependencies": {
     "@nox/framework": "*",
@@ -22,6 +23,7 @@
     "@nox/building-editor": "*",
     "@nox/character-editor": "*",
     "@nox/scene-editor": "*",
-    "@nox/vehicle-editor": "*"
+    "@nox/vehicle-editor": "*",
+    "@nox/world-editor": "*"
   }
 }
